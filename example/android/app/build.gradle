@@ -1,0 +1,61 @@
+plugins {
+    id "com.android.application"
+    id "kotlin-android"
+    id "dev.flutter.flutter-gradle-plugin"
+    id "com.google.gms.google-services"
+}
+
+android {
+    namespace "com.sfmcexample"
+    compileSdk 36
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    defaultConfig {
+        applicationId "com.sfmcexample"
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+
+        buildConfigField "String", "MC_APP_ID", "\"${System.getenv('MC_APP_ID') ?: 'YOUR_MC_APP_ID'}\""
+        buildConfigField "String", "MC_ACCESS_TOKEN", "\"${System.getenv('MC_ACCESS_TOKEN') ?: 'YOUR_MC_ACCESS_TOKEN'}\""
+        buildConfigField "String", "MC_SERVER_URL", "\"${System.getenv('MC_SERVER_URL') ?: 'YOUR_MC_SERVER_URL'}\""
+        buildConfigField "String", "MC_MID", "\"${System.getenv('MC_MID') ?: 'YOUR_MC_MID'}\""
+        buildConfigField "String", "MAM_APP_ID", "\"${System.getenv('MAM_APP_ID') ?: 'YOUR_MAM_APP_ID'}\""
+        buildConfigField "String", "MAM_TENANT_ID", "\"${System.getenv('MAM_TENANT_ID') ?: 'YOUR_MAM_TENANT_ID'}\""
+        buildConfigField "String", "MAM_ACCESS_TOKEN", "\"${System.getenv('MAM_ACCESS_TOKEN') ?: 'YOUR_MAM_ACCESS_TOKEN'}\""
+        buildConfigField "String", "MAM_ENDPOINT_URL", "\"${System.getenv('MAM_ENDPOINT_URL') ?: 'YOUR_MAM_ENDPOINT_URL'}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.debug
+        }
+    }
+}
+
+flutter {
+    source '../..'
+}
+
+dependencies {
+    implementation platform("com.google.firebase:firebase-bom:33.0.0")
+    implementation "com.google.firebase:firebase-messaging"
+    implementation "com.salesforce.marketingcloud:sfmcsdk:3.1.+"
+    implementation "com.salesforce.marketingcloud:marketingcloudsdk:11.0.+"
+    implementation "com.salesforce.marketingcloud:mobileappmessagingsdk:1.1.+"
+    implementation "com.salesforce.marketingcloud:pushfeaturemodule:2.0.+"
+    implementation "com.salesforce.marketingcloud:inappmessagingfeaturemodule:1.0.+"
+}

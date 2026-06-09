@@ -1,0 +1,252 @@
+/*
+ * Copyright 2026 Salesforce, Inc.
+ *
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its contributors
+ *    may be used to endorse or promote products derived from this software without
+ *    specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+ * IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+ * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+ * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+ * LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+ * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+package com.salesforce.marketingcloud.flutter.core
+
+import com.salesforce.marketingcloud.sfmcsdk.SFMCSdk
+import com.salesforce.marketingcloud.sfmcsdk.SFMCSdkReadyListener
+import com.salesforce.marketingcloud.sfmcsdk.components.logging.LogLevel
+import com.salesforce.marketingcloud.sfmcsdk.components.logging.LogListener.AndroidLogger
+import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+
+class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
+    private lateinit var channel: MethodChannel
+
+    override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        channel = MethodChannel(binding.binaryMessenger, "sfmc/sfmc_core")
+        channel.setMethodCallHandler(this)
+    }
+
+    override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        channel.setMethodCallHandler(null)
+    }
+
+    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "requestSfmcSdk" -> SFMCSdk.requestSdk(SFMCSdkReadyListener { result.success(null) })
+
+            // Identity
+            "setProfileId" -> handleSetProfileId(call, result)
+            "getProfileId" -> handleGetProfileId(result)
+            "setAttribute" -> handleSetAttribute(call, result)
+            "clearAttribute" -> handleClearAttribute(call, result)
+            "setAttributes" -> handleSetAttributes(call, result)
+            "getAttributes" -> handleGetAttributes(result)
+            "clearAllAttributes" -> handleClearAllAttributes(result)
+            "getPartyIdentificationName" -> handleGetPartyIdentificationName(result)
+            "setPartyIdentificationName" -> handleSetPartyIdentificationName(call, result)
+            "getPartyIdentificationNumber" -> handleGetPartyIdentificationNumber(result)
+            "setPartyIdentificationNumber" -> handleSetPartyIdentificationNumber(call, result)
+            "getPartyIdentificationType" -> handleGetPartyIdentificationType(result)
+            "setPartyIdentificationType" -> handleSetPartyIdentificationType(call, result)
+
+            // Events
+            "track" -> handleTrack(call, result)
+            "sendImmediate" -> handleSendImmediate(call, result)
+            "flush" -> { SFMCSdk.flush(); result.success(null) }
+
+            // Logging & State
+            "setLogging" -> handleSetLogging(call, result)
+            "getSdkState" -> handleGetSdkState(result)
+
+            else -> result.notImplemented()
+        }
+    }
+
+    // region Identity
+
+    private fun handleSetProfileId(call: MethodCall, result: MethodChannel.Result) {
+        val profileId = call.argument<String>("profileId")!!
+        SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
+            sdk.identity.edit { this.profileId = profileId }
+        })
+        result.success(null)
+    }
+
+    private fun handleGetProfileId(result: MethodChannel.Result) {
+        SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
+            result.success(sdk.identity.profileId)
+        })
+    }
+
+    private fun handleSetAttribute(call: MethodCall, result: MethodChannel.Result) {
+        val key = call.argument<String>("key")!!
+        val value = call.argument<String>("value")!!
+        SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
+            sdk.identity.edit { attributes[key] = value }
+        })
+        result.success(null)
+    }
+
+    private fun handleClearAttribute(call: MethodCall, result: MethodChannel.Result) {
+        val key = call.argument<String>("key")!!
+        SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
+            sdk.identity.edit { attributes.clear(key) }
+        })
+        result.success(null)
+    }
+
+    private fun handleSetAttributes(call: MethodCall, result: MethodChannel.Result) {
+        val attrs = call.argument<Map<String, String>>("attributes")!!
+        SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
+            sdk.identity.edit { attributes.putAll(attrs) }
+        })
+        result.success(null)
+    }
+
+    private fun handleGetAttributes(result: MethodChannel.Result) {
+        SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
+            result.success(sdk.identity.attributes.toMap())
+        })
+    }
+
+    private fun handleClearAllAttributes(result: MethodChannel.Result) {
+        SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
+            sdk.identity.edit { attributes.clearAll() }
+        })
+        result.success(null)
+    }
+
+    private fun handleGetPartyIdentificationName(result: MethodChannel.Result) {
+        SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
+            result.success(sdk.identity.partyIdentificationName)
+        })
+    }
+
+    private fun handleSetPartyIdentificationName(call: MethodCall, result: MethodChannel.Result) {
+        val name = call.argument<String>("name")!!
+        SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
+            sdk.identity.edit { this.partyIdentificationName = name }
+        })
+        result.success(null)
+    }
+
+    private fun handleGetPartyIdentificationNumber(result: MethodChannel.Result) {
+        SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
+            result.success(sdk.identity.partyIdentificationNumber)
+        })
+    }
+
+    private fun handleSetPartyIdentificationNumber(call: MethodCall, result: MethodChannel.Result) {
+        val number = call.argument<String>("number")!!
+        SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
+            sdk.identity.edit { this.partyIdentificationNumber = number }
+        })
+        result.success(null)
+    }
+
+    private fun handleGetPartyIdentificationType(result: MethodChannel.Result) {
+        SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
+            result.success(sdk.identity.partyIdentificationType)
+        })
+    }
+
+    private fun handleSetPartyIdentificationType(call: MethodCall, result: MethodChannel.Result) {
+        val type = call.argument<String>("type")!!
+        SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
+            sdk.identity.edit { this.partyIdentificationType = type }
+        })
+        result.success(null)
+    }
+
+    // endregion
+
+    // region Events
+
+    private fun handleTrack(call: MethodCall, result: MethodChannel.Result) {
+        val event = call.argument<Map<String, Any>>("event")!!
+        EventUtility.toEvent(event)?.let { SFMCSdk.track(it) }
+        result.success(null)
+    }
+
+    private fun handleSendImmediate(call: MethodCall, result: MethodChannel.Result) {
+        val event = call.argument<Map<String, Any>>("event")!!
+        EventUtility.toEvent(event)?.let { SFMCSdk.sendImmediate(it) }
+        result.success(null)
+    }
+
+    // endregion
+
+    // region Logging & State
+
+    private fun handleSetLogging(call: MethodCall, result: MethodChannel.Result) {
+        val level = call.argument<String>("level")!!
+        val logLevel = when (level.uppercase()) {
+            "DEBUG" -> LogLevel.DEBUG
+            "WARN" -> LogLevel.WARN
+            "ERROR" -> LogLevel.ERROR
+            "NONE" -> LogLevel.NONE
+            else -> LogLevel.WARN
+        }
+        SFMCSdk.setLogging(logLevel, if (logLevel == LogLevel.NONE) null else AndroidLogger())
+        result.success(null)
+    }
+
+    private fun handleGetSdkState(result: MethodChannel.Result) {
+        SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
+            val json = sdk.getSdkState()
+            result.success(jsonObjectToMap(json))
+        })
+    }
+
+    // endregion
+
+    // region JSON helpers
+
+    private fun jsonObjectToMap(json: org.json.JSONObject): Map<String, Any?> {
+        val map = mutableMapOf<String, Any?>()
+        val keys = json.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            val v = json.get(key)
+            map[key] = when {
+                v == org.json.JSONObject.NULL -> null
+                v is org.json.JSONObject -> jsonObjectToMap(v)
+                v is org.json.JSONArray -> jsonArrayToList(v)
+                else -> v
+            }
+        }
+        return map
+    }
+
+    private fun jsonArrayToList(arr: org.json.JSONArray): List<Any?> {
+        return (0 until arr.length()).map { i ->
+            val v = arr.get(i)
+            when {
+                v == org.json.JSONObject.NULL -> null
+                v is org.json.JSONObject -> jsonObjectToMap(v)
+                v is org.json.JSONArray -> jsonArrayToList(v)
+                else -> v
+            }
+        }
+    }
+
+    // endregion
+}

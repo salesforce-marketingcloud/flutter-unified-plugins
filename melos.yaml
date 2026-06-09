@@ -1,0 +1,38 @@
+name: flutter_unified_plugins
+
+packages:
+  - packages/*
+  - example
+
+command:
+  bootstrap:
+    runPubGetInParallel: true
+
+scripts:
+  analyze:
+    run: melos exec -- "dart analyze ."
+    description: Run `dart analyze` in all packages
+
+  format:
+    run: melos exec -- "dart format --set-exit-if-changed ."
+    description: Check formatting in all packages
+
+  format:fix:
+    run: melos exec -- "dart format ."
+    description: Fix formatting in all packages
+
+  test:
+    run: melos exec --dir-exists="test" -- "flutter test"
+    description: Run tests in all packages that have them
+
+  build:android:
+    run: cd example && flutter build apk --debug
+    description: Build Android debug APK
+
+  build:ios:
+    run: cd example && flutter build ios --debug --no-codesign
+    description: Build iOS debug (no codesign)
+
+  clean:
+    run: melos exec -- "flutter clean"
+    description: Run flutter clean in all packages

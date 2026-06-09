@@ -1,0 +1,45 @@
+name: sfmc_example
+description: Demo app using all SFMC plugin packages.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.6 <4.0.0"
+  flutter: ">=3.3.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  sfmc_core:
+    path: ../packages/sfmc_core
+  sfmc_push:
+    path: ../packages/sfmc_push
+  sfmc_iam:
+    path: ../packages/sfmc_iam
+  sfmc_marketingcloudsdk:
+    path: ../packages/sfmc_marketingcloudsdk
+  sfmc_mobileappmessaging:
+    path: ../packages/sfmc_mobileappmessaging
+  share_plus: ^10.0.0
+  url_launcher: ^6.2.0
+  permission_handler: ^11.0.0
+
+dependency_overrides:
+  sfmc_core:
+    path: ../packages/sfmc_core
+  sfmc_push:
+    path: ../packages/sfmc_push
+  sfmc_iam:
+    path: ../packages/sfmc_iam
+  sfmc_marketingcloudsdk:
+    path: ../packages/sfmc_marketingcloudsdk
+  sfmc_mobileappmessaging:
+    path: ../packages/sfmc_mobileappmessaging
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0
+
+flutter:
+  uses-material-design: true

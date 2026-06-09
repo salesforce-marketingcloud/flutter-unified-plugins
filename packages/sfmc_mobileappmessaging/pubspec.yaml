@@ -1,0 +1,36 @@
+name: sfmc_mobileappmessaging
+description: Flutter bridge for Salesforce MobileAppMessaging SDK
+version: 1.0.0
+author: Salesforce Marketing Cloud
+license: BSD-3-Clause
+homepage: https://github.com/salesforce-marketingcloud/flutter-unified-plugins
+repository: https://github.com/salesforce-marketingcloud/flutter-unified-plugins/tree/main/packages/sfmc_mobileappmessaging
+issue_tracker: https://github.com/salesforce-marketingcloud/flutter-unified-plugins/issues
+topics:
+  - salesforce
+  - marketing-cloud
+  - messaging
+  - analytics
+
+environment:
+  sdk: ">=3.0.6 <4.0.0"
+  flutter: ">=3.3.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  sfmc_core: ^1.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.salesforce.marketingcloud.flutter.mam
+        pluginClass: SfmcMamPlugin
+      ios:
+        pluginClass: SfmcMamPlugin

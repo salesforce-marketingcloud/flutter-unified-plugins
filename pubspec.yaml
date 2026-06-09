@@ -1,0 +1,8 @@
+name: flutter_unified_plugins
+publish_to: 'none'
+
+environment:
+  sdk: ">=3.0.6 <4.0.0"
+
+dev_dependencies:
+  melos: ^3.0.0
