@@ -24,18 +24,6 @@ dependencies:
   url_launcher: ^6.2.0
   permission_handler: ^11.0.0
 
-dependency_overrides:
-  sfmc_core:
-    path: ../packages/sfmc_core
-  sfmc_push:
-    path: ../packages/sfmc_push
-  sfmc_iam:
-    path: ../packages/sfmc_iam
-  sfmc_marketingcloudsdk:
-    path: ../packages/sfmc_marketingcloudsdk
-  sfmc_mobileappmessaging:
-    path: ../packages/sfmc_mobileappmessaging
-
 dev_dependencies:
   flutter_test:
     sdk: flutter
