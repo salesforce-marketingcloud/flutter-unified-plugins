@@ -31,6 +31,7 @@ package com.salesforce.marketingcloud.flutter.push
 import android.os.Handler
 import android.os.Looper
 import com.salesforce.marketingcloud.pushfeature.PushFeature
+import com.salesforce.marketingcloud.pushfeature.WhenReadyListener
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -69,7 +70,7 @@ class SfmcPushPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     // region Push
 
     private fun handleRequestSdk(result: MethodChannel.Result) {
-        PushFeature.requestSdk(PushFeature.WhenReadyListener { push ->
+        PushFeature.requestSdk(WhenReadyListener { push ->
             if (!tokenListenerRegistered) {
                 tokenListenerRegistered = true
                 push.getPushMessageManager().registerTokenRefreshListener { token ->
@@ -81,28 +82,28 @@ class SfmcPushPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
     private fun handleEnablePush(result: MethodChannel.Result) {
-        PushFeature.requestSdk(PushFeature.WhenReadyListener {
+        PushFeature.requestSdk(WhenReadyListener {
             it.getPushMessageManager().enablePush()
             mainHandler.post { result.success(null) }
         })
     }
 
     private fun handleDisablePush(result: MethodChannel.Result) {
-        PushFeature.requestSdk(PushFeature.WhenReadyListener {
+        PushFeature.requestSdk(WhenReadyListener {
             it.getPushMessageManager().disablePush()
             mainHandler.post { result.success(null) }
         })
     }
 
     private fun handleIsPushEnabled(result: MethodChannel.Result) {
-        PushFeature.requestSdk(PushFeature.WhenReadyListener {
+        PushFeature.requestSdk(WhenReadyListener {
             val enabled = it.getPushMessageManager().isPushEnabled()
             mainHandler.post { result.success(enabled) }
         })
     }
 
     private fun handleGetPushToken(result: MethodChannel.Result) {
-        PushFeature.requestSdk(PushFeature.WhenReadyListener {
+        PushFeature.requestSdk(WhenReadyListener {
             val token = it.getPushMessageManager().getPushToken()
             mainHandler.post { result.success(token) }
         })

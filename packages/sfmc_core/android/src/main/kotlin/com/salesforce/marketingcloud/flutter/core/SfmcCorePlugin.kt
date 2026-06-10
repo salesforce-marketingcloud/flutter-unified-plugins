@@ -237,27 +237,36 @@ class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         val keys = json.keys()
         while (keys.hasNext()) {
             val key = keys.next()
-            val v = json.get(key)
-            map[key] = when {
-                v == org.json.JSONObject.NULL -> null
-                v is org.json.JSONObject -> jsonObjectToMap(v)
-                v is org.json.JSONArray -> jsonArrayToList(v)
-                else -> v
-            }
+            map[key] = toCodecSafe(json.get(key))
         }
         return map
     }
 
     private fun jsonArrayToList(arr: org.json.JSONArray): List<Any?> {
-        return (0 until arr.length()).map { i ->
-            val v = arr.get(i)
-            when {
-                v == org.json.JSONObject.NULL -> null
-                v is org.json.JSONObject -> jsonObjectToMap(v)
-                v is org.json.JSONArray -> jsonArrayToList(v)
-                else -> v
-            }
-        }
+        return (0 until arr.length()).map { i -> toCodecSafe(arr.get(i)) }
+    }
+
+    /**
+     * Normalize an arbitrary value pulled out of `JSONObject`/`JSONArray` into a type
+     * Flutter's `StandardMessageCodec` can serialize.
+     *
+     * The SFMC SDK's `getSdkState()` puts live concurrent primitives (e.g.
+     * `AtomicBoolean`) directly into its JSON state, so a naive passthrough crashes
+     * the platform channel with `Unsupported value: ... of type AtomicBoolean`.
+     */
+    private fun toCodecSafe(v: Any?): Any? = when (v) {
+        null, org.json.JSONObject.NULL -> null
+        is org.json.JSONObject -> jsonObjectToMap(v)
+        is org.json.JSONArray -> jsonArrayToList(v)
+        is java.util.concurrent.atomic.AtomicBoolean -> v.get()
+        is java.util.concurrent.atomic.AtomicInteger -> v.get()
+        is java.util.concurrent.atomic.AtomicLong -> v.get()
+        is java.util.concurrent.atomic.AtomicReference<*> -> toCodecSafe(v.get())
+        is Boolean, is Number, is String -> v
+        is Map<*, *> -> v.entries.associate { (k, vv) -> k.toString() to toCodecSafe(vv) }
+        is Iterable<*> -> v.map { toCodecSafe(it) }
+        is Array<*> -> v.map { toCodecSafe(it) }
+        else -> v.toString()
     }
 
     // endregion

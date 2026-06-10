@@ -29,6 +29,22 @@ subprojects {
     project.evaluationDependsOn(':app')
 }
 
+//
+// `firebaseBomVersion` is sourced from gradle.properties so it's available
+// during settings/Flutter plugin-loader evaluation, before any build.gradle
+// script runs.
+subprojects { sub ->
+    if (sub.name.startsWith('sfmc_')) {
+        sub.afterEvaluate {
+            if (sub.configurations.findByName('implementation') != null) {
+                sub.dependencies {
+                    implementation platform("com.google.firebase:firebase-bom:${firebaseBomVersion}")
+                }
+            }
+        }
+    }
+}
+
 tasks.register("clean", Delete) {
     delete rootProject.buildDir
 }
