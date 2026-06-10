@@ -14,6 +14,10 @@
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		43413CE2430AA3C4720D084F /* Pods_ExampleServiceExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 27D3C527A780B8ACFC516C75 /* Pods_ExampleServiceExtension.framework */; };
 		523F4365AA935EDE8F5D34FC /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DF70A87F97E9D5447702517C /* Pods_Runner.framework */; };
+		67ACCC3F2FD9782B00B9ADE9 /* ExampleContentExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D8173AF82B18B9A8721E743F /* ExampleContentExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		67ACCC422FD9782B00B9ADE9 /* ExampleServiceExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6300E33C09F661C63FBC20D3 /* ExampleServiceExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		67ACCC482FD9787800B9ADE9 /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 67ACCC462FD9787800B9ADE9 /* UserNotifications.framework */; };
+		67ACCC492FD9787800B9ADE9 /* UserNotificationsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 67ACCC472FD9787800B9ADE9 /* UserNotificationsUI.framework */; };
 		6AA76B93A19C62D40DD20A10 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F98D7585A13CCAEA4A7B1375 /* NotificationService.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7A705FAE6E68AFB001F9E2CE /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AC30600DF44699172FC6B4BB /* Foundation.framework */; };
@@ -30,6 +34,20 @@
 			proxyType = 1;
 			remoteGlobalIDString = 97C146ED1CF9000F007C117D;
 			remoteInfo = Runner;
+		};
+		67ACCC402FD9782B00B9ADE9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2499F99DA2DAC4B64576F241;
+			remoteInfo = ExampleContentExtension;
+		};
+		67ACCC432FD9782B00B9ADE9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0B4613D646B7A7B76D0A948C;
+			remoteInfo = ExampleServiceExtension;
 		};
 		8D91E72F4ED9C708551CC01B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -48,6 +66,18 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		67ACCC452FD9782B00B9ADE9 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				67ACCC3F2FD9782B00B9ADE9 /* ExampleContentExtension.appex in Embed Foundation Extensions */,
+				67ACCC422FD9782B00B9ADE9 /* ExampleServiceExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9705A1C41CF9048500538489 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -75,6 +105,8 @@
 		456950F5BF60339587742908 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = Info.plist; path = ExampleContentExtension/Info.plist; sourceTree = "<group>"; };
 		5324AF39FE461A0D3D6B37A1 /* Pods-ExampleContentExtension.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ExampleContentExtension.debug.xcconfig"; path = "Target Support Files/Pods-ExampleContentExtension/Pods-ExampleContentExtension.debug.xcconfig"; sourceTree = "<group>"; };
 		6300E33C09F661C63FBC20D3 /* ExampleServiceExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ExampleServiceExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		67ACCC462FD9787800B9ADE9 /* UserNotifications.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UserNotifications.framework; path = System/Library/Frameworks/UserNotifications.framework; sourceTree = SDKROOT; };
+		67ACCC472FD9787800B9ADE9 /* UserNotificationsUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UserNotificationsUI.framework; path = System/Library/Frameworks/UserNotificationsUI.framework; sourceTree = SDKROOT; };
 		6AC07096884F2328CEF6503D /* Pods-ExampleServiceExtension.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ExampleServiceExtension.release.xcconfig"; path = "Target Support Files/Pods-ExampleServiceExtension/Pods-ExampleServiceExtension.release.xcconfig"; sourceTree = "<group>"; };
 		6F843D9E71B2ED6E58E53D20 /* Pods-ExampleServiceExtension.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ExampleServiceExtension.debug.xcconfig"; path = "Target Support Files/Pods-ExampleServiceExtension/Pods-ExampleServiceExtension.debug.xcconfig"; sourceTree = "<group>"; };
 		6FFCECC1D15C0CC0A1B4BBB1 /* Pods-ExampleContentExtension.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ExampleContentExtension.profile.xcconfig"; path = "Target Support Files/Pods-ExampleContentExtension/Pods-ExampleContentExtension.profile.xcconfig"; sourceTree = "<group>"; };
@@ -104,8 +136,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				67ACCC492FD9787800B9ADE9 /* UserNotificationsUI.framework in Frameworks */,
 				7A705FAE6E68AFB001F9E2CE /* Foundation.framework in Frameworks */,
 				8C61313A4613FA63942346BB /* Pods_ExampleContentExtension.framework in Frameworks */,
+				67ACCC482FD9787800B9ADE9 /* UserNotifications.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -132,6 +166,8 @@
 		2C7C29F45907124776573CB6 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				67ACCC462FD9787800B9ADE9 /* UserNotifications.framework */,
+				67ACCC472FD9787800B9ADE9 /* UserNotificationsUI.framework */,
 				ABE84314742A752DFD8BB15A /* iOS */,
 				DA45B10F63E0965FCEC0E7A3 /* Pods_ExampleContentExtension.framework */,
 				27D3C527A780B8ACFC516C75 /* Pods_ExampleServiceExtension.framework */,
@@ -171,7 +207,6 @@
 				E32A6EF546576B5ADDDC8FFB /* Pods-Runner.release.xcconfig */,
 				8448336031B2854BEAA68B54 /* Pods-Runner.profile.xcconfig */,
 			);
-			name = Pods;
 			path = Pods;
 			sourceTree = "<group>";
 		};
@@ -310,6 +345,7 @@
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
+				67ACCC452FD9782B00B9ADE9 /* Embed Foundation Extensions */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				22F478BABD8E405D1DC8592B /* [CP] Embed Pods Frameworks */,
 				61E015B81EDFBA2D29A7CE78 /* [CP] Copy Pods Resources */,
@@ -319,6 +355,8 @@
 			dependencies = (
 				92A8B6DC13DCAE4F23DCB442 /* PBXTargetDependency */,
 				2BAB59D4940508CF5775D1CF /* PBXTargetDependency */,
+				67ACCC412FD9782B00B9ADE9 /* PBXTargetDependency */,
+				67ACCC442FD9782B00B9ADE9 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			productName = Runner;
@@ -410,9 +448,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Runner/Pods-Runner-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Runner/Pods-Runner-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -443,9 +485,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Runner/Pods-Runner-resources-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Copy Pods Resources";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Runner/Pods-Runner-resources-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -583,6 +629,16 @@
 			target = 97C146ED1CF9000F007C117D /* Runner */;
 			targetProxy = 331C8085294A63A400263BE5 /* PBXContainerItemProxy */;
 		};
+		67ACCC412FD9782B00B9ADE9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2499F99DA2DAC4B64576F241 /* ExampleContentExtension */;
+			targetProxy = 67ACCC402FD9782B00B9ADE9 /* PBXContainerItemProxy */;
+		};
+		67ACCC442FD9782B00B9ADE9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0B4613D646B7A7B76D0A948C /* ExampleServiceExtension */;
+			targetProxy = 67ACCC432FD9782B00B9ADE9 /* PBXContainerItemProxy */;
+		};
 		92A8B6DC13DCAE4F23DCB442 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = ExampleServiceExtension;
@@ -621,7 +677,7 @@
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = ExampleServiceExtension/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.sfmcexample.ExampleServiceExtension;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sfmcExample.ExampleServiceExtension;
 				PRODUCT_NAME = ExampleServiceExtension;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -764,7 +820,7 @@
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = ExampleServiceExtension/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.sfmcexample.ExampleServiceExtension;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sfmcExample.ExampleServiceExtension;
 				PRODUCT_NAME = ExampleServiceExtension;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -783,7 +839,7 @@
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = ExampleServiceExtension/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.sfmcexample.ExampleServiceExtension;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sfmcExample.ExampleServiceExtension;
 				PRODUCT_NAME = ExampleServiceExtension;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -803,7 +859,7 @@
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = ExampleContentExtension/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.sfmcexample.ExampleContentExtension;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sfmcExample.ExampleContentExtension;
 				PRODUCT_NAME = ExampleContentExtension;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -823,7 +879,7 @@
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = ExampleContentExtension/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.sfmcexample.ExampleContentExtension;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sfmcExample.ExampleContentExtension;
 				PRODUCT_NAME = ExampleContentExtension;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -843,7 +899,7 @@
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = ExampleContentExtension/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.sfmcexample.ExampleContentExtension;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sfmcExample.ExampleContentExtension;
 				PRODUCT_NAME = ExampleContentExtension;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
