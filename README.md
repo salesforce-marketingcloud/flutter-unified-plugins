@@ -57,7 +57,27 @@ flutter pub add sfmc_mobileappmessaging
    }
    ```
 2. **Provide Firebase Cloud Messaging credentials** — place your `google-services.json` in `android/app/` and apply the Google Services plugin.
-3. **Configure the SDK** in your `MainApplication.kt` using the multi-module `ConfigBuilder` pattern. See [Initialize the SDK](https://developer.salesforce.com/docs/marketing/mobile-unified-sdk/guide/android-sdk-integration.html#initialize-the-sdk).
+3. **Provide a Firebase BOM.** The Marketing Cloud SDK declares `firebase-messaging` without a version, expecting the consuming app to pin one via a BOM. Add it to your app and inject it into the SFMC plugin subprojects:
+   ```groovy
+   // android/app/build.gradle
+   dependencies {
+       implementation platform("com.google.firebase:firebase-bom:33.0.0")
+       implementation "com.google.firebase:firebase-messaging"
+   }
+
+   // android/build.gradle (project-level)
+   subprojects { sub ->
+       if (sub.name.startsWith('sfmc_')) {
+           sub.afterEvaluate {
+               sub.dependencies {
+                   implementation platform("com.google.firebase:firebase-bom:33.0.0")
+               }
+           }
+       }
+   }
+   ```
+   See [`example/android/`](./example/android) for a working reference (the BOM version is centralized in `gradle.properties`).
+4. **Configure the SDK** in your `MainApplication.kt` using the multi-module `ConfigBuilder` pattern. See [Initialize the SDK](https://developer.salesforce.com/docs/marketing/mobile-unified-sdk/guide/android-sdk-integration.html#initialize-the-sdk).
 
 For full setup instructions, see the [Android SDK Integration Guide](https://developer.salesforce.com/docs/marketing/mobile-unified-sdk/guide/android-sdk-integration.html).
 
