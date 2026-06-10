@@ -34,6 +34,10 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     private var channel: FlutterMethodChannel?
     private var refreshResult: FlutterResult?
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(
             name: "sfmc/marketingcloudsdk",
@@ -62,10 +66,7 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         switch call.method {
         case "requestMcSdk":
-            MarketingCloudSdk.requestSdk { sdk in
-                sdk?.addTag("Flutter")
-                result(nil)
-            }
+            handleRequestSdk(result)
 
         // Inbox
         case "refreshInbox":
@@ -79,21 +80,21 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         case "getDeletedMessages":
             handleGetDeletedMessages(result)
         case "getMessageCount":
-            MarketingCloudSdk.requestSdk { sdk in result(sdk?.getAllMessagesCount() ?? 0) }
+            handleGetMessageCount(result)
         case "getUnreadMessageCount":
-            MarketingCloudSdk.requestSdk { sdk in result(sdk?.getUnreadMessagesCount() ?? 0) }
+            handleGetUnreadMessageCount(result)
         case "getReadMessageCount":
-            MarketingCloudSdk.requestSdk { sdk in result(sdk?.getReadMessagesCount() ?? 0) }
+            handleGetReadMessageCount(result)
         case "getDeletedMessageCount":
-            MarketingCloudSdk.requestSdk { sdk in result(sdk?.getDeletedMessagesCount() ?? 0) }
+            handleGetDeletedMessageCount(result)
         case "markMessageRead":
             handleMarkMessageRead(call, result: result)
         case "markMessageDeleted", "deleteMessage":
             handleMarkMessageDeleted(call, result: result)
         case "markAllMessagesRead":
-            MarketingCloudSdk.requestSdk { sdk in sdk?.markAllMessagesRead(); result(nil) }
+            handleMarkAllMessagesRead(result)
         case "markAllMessagesDeleted", "deleteAllMessages":
-            MarketingCloudSdk.requestSdk { sdk in sdk?.markAllMessagesDeleted(); result(nil) }
+            handleMarkAllMessagesDeleted(result)
         case "trackInboxMessageOpened":
             handleTrackInboxMessageOpened(call, result: result)
 
@@ -111,39 +112,39 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
 
         // Attributes & Identity
         case "getAttributes":
-            MarketingCloudSdk.requestSdk { sdk in result(sdk?.attributes() ?? [:]) }
+            handleGetAttributes(result)
         case "getDeviceId":
-            MarketingCloudSdk.requestSdk { sdk in result(sdk?.deviceIdentifier()) }
+            handleGetDeviceId(result)
         case "getContactKey":
-            MarketingCloudSdk.requestSdk { sdk in result(sdk?.contactKey()) }
+            handleGetContactKey(result)
 
         // PI Analytics
         case "enablePiAnalytics":
-            MarketingCloudSdk.requestSdk { sdk in sdk?.setPiAnalyticsEnabled(true); result(nil) }
+            handleSetPiAnalyticsEnabled(true, result: result)
         case "disablePiAnalytics":
-            MarketingCloudSdk.requestSdk { sdk in sdk?.setPiAnalyticsEnabled(false); result(nil) }
+            handleSetPiAnalyticsEnabled(false, result: result)
         case "isPiAnalyticsEnabled":
-            MarketingCloudSdk.requestSdk { sdk in result(sdk?.isPiAnalyticsEnabled() ?? false) }
+            handleIsPiAnalyticsEnabled(result)
 
         // Analytics
         case "enableAnalytics":
-            MarketingCloudSdk.requestSdk { sdk in sdk?.setAnalyticsEnabled(true); result(nil) }
+            handleSetAnalyticsEnabled(true, result: result)
         case "disableAnalytics":
-            MarketingCloudSdk.requestSdk { sdk in sdk?.setAnalyticsEnabled(false); result(nil) }
+            handleSetAnalyticsEnabled(false, result: result)
         case "isAnalyticsEnabled":
-            MarketingCloudSdk.requestSdk { sdk in result(sdk?.isAnalyticsEnabled() ?? false) }
+            handleIsAnalyticsEnabled(result)
 
         // Logging
         case "enableLogging":
-            MarketingCloudSdk.requestSdk { sdk in sdk?.setDebugLoggingEnabled(true); result(nil) }
+            handleSetLoggingEnabled(true, result: result)
         case "disableLogging":
-            MarketingCloudSdk.requestSdk { sdk in sdk?.setDebugLoggingEnabled(false); result(nil) }
+            handleSetLoggingEnabled(false, result: result)
 
         // Registration
         case "setRegistrationCallback":
             handleSetRegistrationCallback(result)
         case "unsetRegistrationCallback":
-            MarketingCloudSdk.requestSdk { sdk in sdk?.unsetRegistrationCallback(); result(nil) }
+            handleUnsetRegistrationCallback(result)
 
         // Inbox Response Listener
         case "registerInboxResponseListener":
@@ -156,21 +157,74 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         }
     }
 
+    // MARK: - SDK Init
+
+    private func handleRequestSdk(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            sdk?.addTag("Flutter")
+            DispatchQueue.main.async { result(nil) }
+        }
+    }
+
     // MARK: - Inbox
+
+    private func handleGetMessageCount(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            let count = sdk?.getAllMessagesCount() ?? 0
+            DispatchQueue.main.async { result(count) }
+        }
+    }
+
+    private func handleGetUnreadMessageCount(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            let count = sdk?.getUnreadMessagesCount() ?? 0
+            DispatchQueue.main.async { result(count) }
+        }
+    }
+
+    private func handleGetReadMessageCount(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            let count = sdk?.getReadMessagesCount() ?? 0
+            DispatchQueue.main.async { result(count) }
+        }
+    }
+
+    private func handleGetDeletedMessageCount(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            let count = sdk?.getDeletedMessagesCount() ?? 0
+            DispatchQueue.main.async { result(count) }
+        }
+    }
+
+    private func handleMarkAllMessagesRead(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            sdk?.markAllMessagesRead()
+            DispatchQueue.main.async { result(nil) }
+        }
+    }
+
+    private func handleMarkAllMessagesDeleted(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            sdk?.markAllMessagesDeleted()
+            DispatchQueue.main.async { result(nil) }
+        }
+    }
 
     private func handleRefreshInbox(_ result: @escaping FlutterResult) {
         MarketingCloudSdk.requestSdk { [weak self] sdk in
             let success = sdk?.refreshMessages() ?? false
             if success {
-                self?.refreshResult = result
-                NotificationCenter.default.addObserver(
-                    self as Any,
-                    selector: #selector(self?.onInboxRefresh(_:)),
-                    name: NSNotification.Name("SFMCInboxMessagesRefreshCompleteNotification"),
-                    object: nil
-                )
+                DispatchQueue.main.async {
+                    self?.refreshResult = result
+                    NotificationCenter.default.addObserver(
+                        self as Any,
+                        selector: #selector(self?.onInboxRefresh(_:)),
+                        name: NSNotification.Name("SFMCInboxMessagesRefreshCompleteNotification"),
+                        object: nil
+                    )
+                }
             } else {
-                result(false)
+                DispatchQueue.main.async { result(false) }
             }
         }
     }
@@ -178,28 +232,32 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     private func handleGetAllMessages(_ result: @escaping FlutterResult) {
         MarketingCloudSdk.requestSdk { sdk in
             let messages = sdk?.getAllMessages() as? [Any] ?? []
-            result(InboxUtility.processInboxMessages(messages))
+            let processed = InboxUtility.processInboxMessages(messages)
+            DispatchQueue.main.async { result(processed) }
         }
     }
 
     private func handleGetUnreadMessages(_ result: @escaping FlutterResult) {
         MarketingCloudSdk.requestSdk { sdk in
             let messages = sdk?.getUnreadMessages() as? [Any] ?? []
-            result(InboxUtility.processInboxMessages(messages))
+            let processed = InboxUtility.processInboxMessages(messages)
+            DispatchQueue.main.async { result(processed) }
         }
     }
 
     private func handleGetReadMessages(_ result: @escaping FlutterResult) {
         MarketingCloudSdk.requestSdk { sdk in
             let messages = sdk?.getReadMessages() as? [Any] ?? []
-            result(InboxUtility.processInboxMessages(messages))
+            let processed = InboxUtility.processInboxMessages(messages)
+            DispatchQueue.main.async { result(processed) }
         }
     }
 
     private func handleGetDeletedMessages(_ result: @escaping FlutterResult) {
         MarketingCloudSdk.requestSdk { sdk in
             let messages = sdk?.getDeletedMessages() as? [Any] ?? []
-            result(InboxUtility.processInboxMessages(messages))
+            let processed = InboxUtility.processInboxMessages(messages)
+            DispatchQueue.main.async { result(processed) }
         }
     }
 
@@ -211,7 +269,7 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         }
         MarketingCloudSdk.requestSdk { sdk in
             sdk?.markMessageWithIdRead(messageId: messageId)
-            result(nil)
+            DispatchQueue.main.async { result(nil) }
         }
     }
 
@@ -223,7 +281,7 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         }
         MarketingCloudSdk.requestSdk { sdk in
             sdk?.markMessageWithIdDeleted(messageId: messageId)
-            result(nil)
+            DispatchQueue.main.async { result(nil) }
         }
     }
 
@@ -238,7 +296,7 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
                let msg = messages.first(where: { ($0["id"] as? String) == messageId }) {
                 sdk?.trackMessageOpened(msg)
             }
-            result(nil)
+            DispatchQueue.main.async { result(nil) }
         }
     }
 
@@ -252,7 +310,7 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         }
         MarketingCloudSdk.requestSdk { sdk in
             sdk?.addTag(tag)
-            result(nil)
+            DispatchQueue.main.async { result(nil) }
         }
     }
 
@@ -264,7 +322,7 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         }
         MarketingCloudSdk.requestSdk { sdk in
             sdk?.addTags(tags)
-            result(nil)
+            DispatchQueue.main.async { result(nil) }
         }
     }
 
@@ -276,7 +334,7 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         }
         MarketingCloudSdk.requestSdk { sdk in
             sdk?.removeTag(tag)
-            result(nil)
+            DispatchQueue.main.async { result(nil) }
         }
     }
 
@@ -288,28 +346,101 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         }
         MarketingCloudSdk.requestSdk { sdk in
             for tag in tags { _ = sdk?.removeTag(tag) }
-            result(nil)
+            DispatchQueue.main.async { result(nil) }
         }
     }
 
     private func handleGetTags(_ result: @escaping FlutterResult) {
         MarketingCloudSdk.requestSdk { sdk in
-            if let tags = sdk?.tags() {
-                result(Array(tags).compactMap { $0 as? String })
+            let tags: [String]
+            if let sdkTags = sdk?.tags() {
+                tags = Array(sdkTags).compactMap { $0 as? String }
             } else {
-                result([String]())
+                tags = [String]()
             }
+            DispatchQueue.main.async { result(tags) }
+        }
+    }
+
+    // MARK: - Attributes & Identity
+
+    private func handleGetAttributes(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            let attrs = sdk?.attributes() ?? [:]
+            DispatchQueue.main.async { result(attrs) }
+        }
+    }
+
+    private func handleGetDeviceId(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            let deviceId = sdk?.deviceIdentifier()
+            DispatchQueue.main.async { result(deviceId) }
+        }
+    }
+
+    private func handleGetContactKey(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            let key = sdk?.contactKey()
+            DispatchQueue.main.async { result(key) }
+        }
+    }
+
+    // MARK: - PI Analytics
+
+    private func handleSetPiAnalyticsEnabled(_ enabled: Bool, result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            sdk?.setPiAnalyticsEnabled(enabled)
+            DispatchQueue.main.async { result(nil) }
+        }
+    }
+
+    private func handleIsPiAnalyticsEnabled(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            let enabled = sdk?.isPiAnalyticsEnabled() ?? false
+            DispatchQueue.main.async { result(enabled) }
+        }
+    }
+
+    // MARK: - Analytics
+
+    private func handleSetAnalyticsEnabled(_ enabled: Bool, result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            sdk?.setAnalyticsEnabled(enabled)
+            DispatchQueue.main.async { result(nil) }
+        }
+    }
+
+    private func handleIsAnalyticsEnabled(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            let enabled = sdk?.isAnalyticsEnabled() ?? false
+            DispatchQueue.main.async { result(enabled) }
+        }
+    }
+
+    // MARK: - Logging
+
+    private func handleSetLoggingEnabled(_ enabled: Bool, result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            sdk?.setDebugLoggingEnabled(enabled)
+            DispatchQueue.main.async { result(nil) }
         }
     }
 
     // MARK: - Registration
 
+    private func handleUnsetRegistrationCallback(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            sdk?.unsetRegistrationCallback()
+            DispatchQueue.main.async { result(nil) }
+        }
+    }
+
     private func handleSetRegistrationCallback(_ result: @escaping FlutterResult) {
         MarketingCloudSdk.requestSdk { [weak self] sdk in
             sdk?.setRegistrationCallback { registration in
-                self?.eventSink?(registration)
+                DispatchQueue.main.async { self?.eventSink?(registration) }
             }
-            result(nil)
+            DispatchQueue.main.async { result(nil) }
         }
     }
 
@@ -349,10 +480,14 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     @objc private func onInboxResponse(_ notification: Notification) {
         guard let userInfo = notification.userInfo,
               let payload = userInfo["responsePayload"] as? [String: Any] else {
-            channel?.invokeMethod("onInboxMessagesChanged", arguments: [Any]())
+            DispatchQueue.main.async { [weak self] in
+                self?.channel?.invokeMethod("onInboxMessagesChanged", arguments: [Any]())
+            }
             return
         }
         let messages = InboxUtility.processInboxMessages([payload])
-        channel?.invokeMethod("onInboxMessagesChanged", arguments: messages)
+        DispatchQueue.main.async { [weak self] in
+            self?.channel?.invokeMethod("onInboxMessagesChanged", arguments: messages)
+        }
     }
 }

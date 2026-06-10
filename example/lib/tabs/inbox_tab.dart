@@ -15,7 +15,7 @@ class InboxTab extends StatefulWidget {
 enum InboxFilter { all, unread, read, deleted }
 
 class InboxTabState extends State<InboxTab> {
-  List<Map<String, dynamic>> _messages = [];
+  List<InboxMessage> _messages = [];
   bool _loading = true;
   int _unreadCount = 0;
   int _readCount = 0;
@@ -31,13 +31,14 @@ class InboxTabState extends State<InboxTab> {
 
   Future<void> refresh() async {
     if (!widget.mcReady) return;
+    if (!mounted) return;
     setState(() => _loading = true);
     await MarketingCloudSdk.refreshInbox();
     await _loadMessages();
   }
 
   Future<void> _loadMessages() async {
-    List<dynamic>? messages;
+    List<InboxMessage> messages;
     switch (_filter) {
       case InboxFilter.all:
         messages = await MarketingCloudSdk.getAllMessages();
@@ -52,14 +53,14 @@ class InboxTabState extends State<InboxTab> {
         messages = await MarketingCloudSdk.getDeletedMessages();
         break;
     }
+    if (!mounted) return;
     final unread = await MarketingCloudSdk.getUnreadMessageCount();
     final read = await MarketingCloudSdk.getReadMessageCount();
     final deleted = await MarketingCloudSdk.getDeletedMessageCount();
     final total = await MarketingCloudSdk.getMessageCount();
+    if (!mounted) return;
     setState(() {
-      _messages = messages != null
-          ? messages.map((m) => Map<String, dynamic>.from(m as Map)).toList()
-          : [];
+      _messages = messages;
       _unreadCount = unread ?? 0;
       _readCount = read ?? 0;
       _deletedCount = deleted ?? 0;
@@ -68,16 +69,16 @@ class InboxTabState extends State<InboxTab> {
     });
   }
 
-  Future<void> _onMessageTap(Map<String, dynamic> msg) async {
-    final id = msg['id'] as String;
-    final isRead = msg['read'] == true;
+  Future<void> _onMessageTap(InboxMessage msg) async {
+    final id = msg.id;
+    if (id == null) return;
 
-    if (!isRead) {
+    if (!msg.read) {
       await MarketingCloudSdk.markMessageRead(id);
     }
     await MarketingCloudSdk.trackInboxMessageOpened(id);
 
-    final url = msg['url'] as String?;
+    final url = msg.url;
     if (url != null && url.isNotEmpty) {
       final uri = Uri.tryParse(url);
       if (uri != null && await canLaunchUrl(uri)) {
@@ -131,7 +132,7 @@ class InboxTabState extends State<InboxTab> {
     }
   }
 
-  void _showMessageDetail(Map<String, dynamic> msg) {
+  void _showMessageDetail(InboxMessage msg) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -156,7 +157,7 @@ class InboxTabState extends State<InboxTab> {
               ),
               const SizedBox(height: 16),
               SelectableText(
-                const JsonEncoder.withIndent('  ').convert(msg),
+                const JsonEncoder.withIndent('  ').convert(msg.toMap()),
                 style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
               ),
             ],
@@ -166,9 +167,10 @@ class InboxTabState extends State<InboxTab> {
     );
   }
 
-  void _showMessageActions(Map<String, dynamic> msg) {
-    final id = msg['id'] as String;
-    final isRead = msg['read'] == true;
+  void _showMessageActions(InboxMessage msg) {
+    final id = msg.id;
+    if (id == null) return;
+    final isRead = msg.read;
 
     showModalBottomSheet(
       context: context,
@@ -248,9 +250,9 @@ class InboxTabState extends State<InboxTab> {
                     separatorBuilder: (_, __) => const Divider(height: 1),
                     itemBuilder: (context, index) {
                       final msg = _messages[index];
-                      final isRead = msg['read'] == true;
+                      final isRead = msg.read;
                       return Dismissible(
-                        key: Key(msg['id'] as String),
+                        key: Key(msg.id ?? index.toString()),
                         direction: DismissDirection.endToStart,
                         background: Container(
                           color: Colors.red,
@@ -258,23 +260,25 @@ class InboxTabState extends State<InboxTab> {
                           padding: const EdgeInsets.only(right: 16),
                           child: const Icon(Icons.delete, color: Colors.white),
                         ),
-                        onDismissed: (_) => _deleteMessage(msg['id'] as String),
+                        onDismissed: (_) {
+                          if (msg.id != null) _deleteMessage(msg.id!);
+                        },
                         child: ListTile(
                           leading: Icon(
                             isRead ? Icons.mail_outline : Icons.mail,
                             color: isRead ? Colors.grey : Theme.of(context).colorScheme.primary,
                           ),
                           title: Text(
-                            msg['subject'] as String? ?? msg['title'] as String? ?? 'No subject',
+                            msg.subject ?? msg.title ?? 'No subject',
                             style: TextStyle(fontWeight: isRead ? FontWeight.normal : FontWeight.bold),
                           ),
                           subtitle: Text(
-                            msg['alert'] as String? ?? '',
+                            msg.alert ?? '',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                           trailing: Text(
-                            msg['sendDateUtc'] as String? ?? '',
+                            msg.sendDateUtc ?? '',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                           onTap: () => _onMessageTap(msg),

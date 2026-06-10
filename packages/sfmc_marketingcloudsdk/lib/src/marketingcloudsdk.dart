@@ -39,6 +39,7 @@ class MarketingCloudSdk {
       MethodChannel('sfmc/marketingcloudsdk');
   static const EventChannel _eventChannel = EventChannel('sfmc/mc_events');
 
+  static Stream<Map<String, dynamic>>? _registrationStream;
   static final List<InboxResponseListener> _inboxResponseListeners = [];
   static bool _inboxHandlerRegistered = false;
 
@@ -65,36 +66,48 @@ class MarketingCloudSdk {
   ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/get-messages.html)
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)getAllMessages).
-  static Future<List<dynamic>> getAllMessages() async {
+  static Future<List<InboxMessage>> getAllMessages() async {
     final result = await _channel.invokeMethod('getAllMessages');
-    return result != null ? List<dynamic>.from(result as List) : [];
+    if (result == null) return [];
+    return (result as List)
+        .map((e) => InboxMessage.fromMap(Map<String, dynamic>.from(e as Map)))
+        .toList();
   }
 
   /// Retrieves the list of Active, Unread, not Deleted Inbox Messages.
   ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/get-unread-messages.html)
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)getUnreadMessages).
-  static Future<List<dynamic>> getUnreadMessages() async {
+  static Future<List<InboxMessage>> getUnreadMessages() async {
     final result = await _channel.invokeMethod('getUnreadMessages');
-    return result != null ? List<dynamic>.from(result as List) : [];
+    if (result == null) return [];
+    return (result as List)
+        .map((e) => InboxMessage.fromMap(Map<String, dynamic>.from(e as Map)))
+        .toList();
   }
 
   /// Retrieves the list of Active, Read, not Deleted Inbox Messages.
   ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/get-read-messages.html)
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)getReadMessages).
-  static Future<List<dynamic>> getReadMessages() async {
+  static Future<List<InboxMessage>> getReadMessages() async {
     final result = await _channel.invokeMethod('getReadMessages');
-    return result != null ? List<dynamic>.from(result as List) : [];
+    if (result == null) return [];
+    return (result as List)
+        .map((e) => InboxMessage.fromMap(Map<String, dynamic>.from(e as Map)))
+        .toList();
   }
 
   /// Retrieves the list of Active, Deleted Inbox Messages.
   ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/get-deleted-messages.html)
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)getDeletedMessages).
-  static Future<List<dynamic>> getDeletedMessages() async {
+  static Future<List<InboxMessage>> getDeletedMessages() async {
     final result = await _channel.invokeMethod('getDeletedMessages');
-    return result != null ? List<dynamic>.from(result as List) : [];
+    if (result == null) return [];
+    return (result as List)
+        .map((e) => InboxMessage.fromMap(Map<String, dynamic>.from(e as Map)))
+        .toList();
   }
 
   /// Retrieves the total number of not deleted Inbox Messages.
@@ -238,7 +251,9 @@ class MarketingCloudSdk {
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)attributes).
   static Future<Map<String, String>?> getAttributes() async {
     final result = await _channel.invokeMethod('getAttributes');
-    return result != null ? Map<String, String>.from(result as Map) : null;
+    if (result == null) return null;
+    final raw = result as Map;
+    return raw.map((k, v) => MapEntry(k.toString(), v?.toString() ?? ''));
   }
 
   /// Returns the deviceId used by the Marketing Cloud to send push messages
@@ -359,8 +374,9 @@ class MarketingCloudSdk {
   /// A broadcast stream of registration events. Emits maps containing
   /// registration data whenever the registration changes.
   static Stream<Map<String, dynamic>> get registrationEvents {
-    return _eventChannel.receiveBroadcastStream().map(
+    _registrationStream ??= _eventChannel.receiveBroadcastStream().map(
         (event) => Map<String, dynamic>.from(event as Map));
+    return _registrationStream!;
   }
 
   // ---------------------------------------------------------------------------
@@ -395,9 +411,12 @@ class MarketingCloudSdk {
 
   static Future<dynamic> _handleMethodCall(MethodCall call) async {
     if (call.method == 'onInboxMessagesChanged') {
-      final messages = call.arguments != null
+      final raw = call.arguments != null
           ? List<dynamic>.from(call.arguments as List)
           : <dynamic>[];
+      final messages = raw
+          .map((e) => InboxMessage.fromMap(Map<String, dynamic>.from(e as Map)))
+          .toList();
       for (final listener in List<InboxResponseListener>.from(
           _inboxResponseListeners)) {
         listener(messages);

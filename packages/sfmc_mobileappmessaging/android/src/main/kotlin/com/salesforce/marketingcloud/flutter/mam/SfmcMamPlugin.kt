@@ -28,6 +28,8 @@
  */
 package com.salesforce.marketingcloud.flutter.mam
 
+import android.os.Handler
+import android.os.Looper
 import com.salesforce.marketingcloud.mobileappmessaging.MobileAppMessaging
 import com.salesforce.marketingcloud.mobileappmessaging.registration.RegistrationManager
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -39,8 +41,9 @@ import org.json.JSONObject
 class SfmcMamPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private lateinit var channel: MethodChannel
     private lateinit var eventChannel: EventChannel
-    private val mamRegistrationStreamHandler = MamRegistrationStreamHandler()
-    private var registrationListener: RegistrationManager.RegistrationEventListener? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val mamRegistrationStreamHandler = MamRegistrationStreamHandler(mainHandler)
+    @Volatile private var registrationListener: RegistrationManager.RegistrationEventListener? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel = MethodChannel(binding.binaryMessenger, "sfmc/mobileappmessaging")
@@ -76,7 +79,7 @@ class SfmcMamPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     // region SDK Init
 
     private fun handleRequestSdk(result: MethodChannel.Result) {
-        MobileAppMessaging.requestSdk { result.success(null) }
+        MobileAppMessaging.requestSdk { mainHandler.post { result.success(null) } }
     }
 
     // endregion
@@ -85,7 +88,8 @@ class SfmcMamPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleGetDeviceId(result: MethodChannel.Result) {
         MobileAppMessaging.requestSdk { mam ->
-            result.success(mam.getRegistrationManager().getDeviceId())
+            val deviceId = mam.getRegistrationManager().getDeviceId()
+            mainHandler.post { result.success(deviceId) }
         }
     }
 
@@ -105,7 +109,8 @@ class SfmcMamPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleIsAnalyticsEnabled(result: MethodChannel.Result) {
         MobileAppMessaging.requestSdk { mam ->
-            result.success(mam.getAnalyticsManager().areAnalyticsEnabled())
+            val enabled = mam.getAnalyticsManager().areAnalyticsEnabled()
+            mainHandler.post { result.success(enabled) }
         }
     }
 
@@ -115,14 +120,44 @@ class SfmcMamPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleSetRegistrationCallback(result: MethodChannel.Result) {
         MobileAppMessaging.requestSdk { mam ->
-            val listener = object : RegistrationManager.RegistrationEventListener {
-                override fun onRegistrationReceived(registration: JSONObject) {
-                    mamRegistrationStreamHandler.send(registration.toString())
+            if (registrationListener == null) {
+                val listener = object : RegistrationManager.RegistrationEventListener {
+                    override fun onRegistrationReceived(registration: JSONObject) {
+                        mamRegistrationStreamHandler.send(jsonObjectToMap(registration))
+                    }
                 }
+                registrationListener = listener
+                mam.getRegistrationManager().registerForRegistrationEvents(listener)
             }
-            registrationListener = listener
-            mam.getRegistrationManager().registerForRegistrationEvents(listener)
-            result.success(null)
+            mainHandler.post { result.success(null) }
+        }
+    }
+
+    private fun jsonObjectToMap(json: JSONObject): Map<String, Any?> {
+        val map = mutableMapOf<String, Any?>()
+        val keys = json.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            val v = json.get(key)
+            map[key] = when {
+                v == JSONObject.NULL -> null
+                v is JSONObject -> jsonObjectToMap(v)
+                v is org.json.JSONArray -> jsonArrayToList(v)
+                else -> v
+            }
+        }
+        return map
+    }
+
+    private fun jsonArrayToList(arr: org.json.JSONArray): List<Any?> {
+        return (0 until arr.length()).map { i ->
+            val v = arr.get(i)
+            when {
+                v == JSONObject.NULL -> null
+                v is JSONObject -> jsonObjectToMap(v)
+                v is org.json.JSONArray -> jsonArrayToList(v)
+                else -> v
+            }
         }
     }
 
@@ -130,16 +165,16 @@ class SfmcMamPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         MobileAppMessaging.requestSdk { mam ->
             registrationListener?.let { mam.getRegistrationManager().unregisterForRegistrationEvents(it) }
             registrationListener = null
-            result.success(null)
+            mainHandler.post { result.success(null) }
         }
     }
 
     // endregion
 }
 
-class MamRegistrationStreamHandler : EventChannel.StreamHandler {
+class MamRegistrationStreamHandler(private val mainHandler: Handler) : EventChannel.StreamHandler {
     private var sink: EventChannel.EventSink? = null
     override fun onListen(arguments: Any?, events: EventChannel.EventSink?) { sink = events }
     override fun onCancel(arguments: Any?) { sink = null }
-    fun send(value: Any?) { sink?.success(value) }
+    fun send(value: Any?) { mainHandler.post { sink?.success(value) } }
 }

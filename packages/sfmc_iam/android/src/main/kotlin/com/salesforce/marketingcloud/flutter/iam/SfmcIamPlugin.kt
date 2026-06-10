@@ -28,6 +28,8 @@
  */
 package com.salesforce.marketingcloud.flutter.iam
 
+import android.os.Handler
+import android.os.Looper
 import com.salesforce.marketingcloud.inappmessagingfeature.InAppMessagingFeature
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
@@ -35,6 +37,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class SfmcIamPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private lateinit var channel: MethodChannel
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel = MethodChannel(binding.binaryMessenger, "sfmc/iam")
@@ -57,12 +60,16 @@ class SfmcIamPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleRequestSdk(result: MethodChannel.Result) {
         InAppMessagingFeature.requestSdk(InAppMessagingFeature.WhenReadyListener {
-            result.success(null)
+            mainHandler.post { result.success(null) }
         })
     }
 
     private fun handleShowInAppMessage(call: MethodCall, result: MethodChannel.Result) {
-        val messageId = call.argument<String>("id")!!
+        val messageId = call.argument<String>("id")
+        if (messageId == null) {
+            result.error("INVALID_ARGS", "id is required", null)
+            return
+        }
         InAppMessagingFeature.requestSdk(InAppMessagingFeature.WhenReadyListener { iam ->
             iam.getInAppMessageManager().showMessage(messageId)
         })

@@ -28,8 +28,8 @@
 
 /// Callback type for inbox response changes.
 ///
-/// Receives a list of raw message maps when inbox content changes.
-typedef InboxResponseListener = void Function(List<dynamic> messages);
+/// Receives a list of [InboxMessage] when inbox content changes.
+typedef InboxResponseListener = void Function(List<InboxMessage> messages);
 
 /// Represents an inbox message from the MarketingCloudSDK.
 class InboxMessage {
@@ -133,13 +133,9 @@ class InboxMedia {
   /// The media alt text.
   final String? altText;
 
-  /// The media MIME type.
-  final String? mimeType;
-
   const InboxMedia({
     this.url,
     this.altText,
-    this.mimeType,
   });
 
   /// Creates an [InboxMedia] from a platform channel map.
@@ -147,7 +143,6 @@ class InboxMedia {
     return InboxMedia(
       url: map['url'] as String?,
       altText: map['altText'] as String?,
-      mimeType: map['mimeType'] as String?,
     );
   }
 
@@ -156,7 +151,6 @@ class InboxMedia {
     return {
       'url': url,
       'altText': altText,
-      'mimeType': mimeType,
     };
   }
 }

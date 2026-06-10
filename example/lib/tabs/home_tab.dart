@@ -122,7 +122,7 @@ class _HomeTabState extends State<HomeTab> {
 
   Future<void> _toggleLogging() async {
     final newEnabled = !widget.loggingEnabled;
-    final newLevel = newEnabled ? 'DEBUG' : 'NONE';
+    final newLevel = newEnabled ? LogLevel.debug : LogLevel.none;
     await SFMCSdkModule.setLogging(newLevel);
     if (widget.mcReady) {
       if (newEnabled) {
@@ -202,7 +202,7 @@ class _HomeTabState extends State<HomeTab> {
                 if (keyController.text.trim().isNotEmpty) {
                   attrs = {keyController.text.trim(): valueController.text.trim()};
                 }
-                final event = CustomEvent(name: name, attributes: attrs).toMap();
+                final event = CustomEvent(name: name, attributes: attrs);
                 if (sendImmediate) {
                   await SFMCSdkModule.sendImmediate(event);
                 } else {

@@ -28,6 +28,8 @@
  */
 package com.salesforce.marketingcloud.flutter.core
 
+import android.os.Handler
+import android.os.Looper
 import com.salesforce.marketingcloud.sfmcsdk.SFMCSdk
 import com.salesforce.marketingcloud.sfmcsdk.SFMCSdkReadyListener
 import com.salesforce.marketingcloud.sfmcsdk.components.logging.LogLevel
@@ -38,6 +40,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private lateinit var channel: MethodChannel
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel = MethodChannel(binding.binaryMessenger, "sfmc/sfmc_core")
@@ -50,7 +53,7 @@ class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "requestSfmcSdk" -> SFMCSdk.requestSdk(SFMCSdkReadyListener { result.success(null) })
+            "requestSfmcSdk" -> SFMCSdk.requestSdk(SFMCSdkReadyListener { mainHandler.post { result.success(null) } })
 
             // Identity
             "setProfileId" -> handleSetProfileId(call, result)
@@ -82,8 +85,16 @@ class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     // region Identity
 
+    private inline fun <reified T> requireArg(call: MethodCall, key: String, result: MethodChannel.Result): T? {
+        val value = call.argument<T>(key)
+        if (value == null) {
+            result.error("INVALID_ARGS", "$key is required", null)
+        }
+        return value
+    }
+
     private fun handleSetProfileId(call: MethodCall, result: MethodChannel.Result) {
-        val profileId = call.argument<String>("profileId")!!
+        val profileId = requireArg<String>(call, "profileId", result) ?: return
         SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
             sdk.identity.edit { this.profileId = profileId }
         })
@@ -92,13 +103,13 @@ class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleGetProfileId(result: MethodChannel.Result) {
         SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
-            result.success(sdk.identity.profileId)
+            mainHandler.post { result.success(sdk.identity.profileId) }
         })
     }
 
     private fun handleSetAttribute(call: MethodCall, result: MethodChannel.Result) {
-        val key = call.argument<String>("key")!!
-        val value = call.argument<String>("value")!!
+        val key = requireArg<String>(call, "key", result) ?: return
+        val value = requireArg<String>(call, "value", result) ?: return
         SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
             sdk.identity.edit { attributes[key] = value }
         })
@@ -106,7 +117,7 @@ class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
     private fun handleClearAttribute(call: MethodCall, result: MethodChannel.Result) {
-        val key = call.argument<String>("key")!!
+        val key = requireArg<String>(call, "key", result) ?: return
         SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
             sdk.identity.edit { attributes.clear(key) }
         })
@@ -114,7 +125,7 @@ class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
     private fun handleSetAttributes(call: MethodCall, result: MethodChannel.Result) {
-        val attrs = call.argument<Map<String, String>>("attributes")!!
+        val attrs = requireArg<Map<String, String>>(call, "attributes", result) ?: return
         SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
             sdk.identity.edit { attributes.putAll(attrs) }
         })
@@ -123,7 +134,8 @@ class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleGetAttributes(result: MethodChannel.Result) {
         SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
-            result.success(sdk.identity.attributes.toMap())
+            val attrs = sdk.identity.attributes.toMap()
+            mainHandler.post { result.success(attrs) }
         })
     }
 
@@ -136,12 +148,12 @@ class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleGetPartyIdentificationName(result: MethodChannel.Result) {
         SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
-            result.success(sdk.identity.partyIdentificationName)
+            mainHandler.post { result.success(sdk.identity.partyIdentificationName) }
         })
     }
 
     private fun handleSetPartyIdentificationName(call: MethodCall, result: MethodChannel.Result) {
-        val name = call.argument<String>("name")!!
+        val name = requireArg<String>(call, "name", result) ?: return
         SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
             sdk.identity.edit { this.partyIdentificationName = name }
         })
@@ -150,12 +162,12 @@ class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleGetPartyIdentificationNumber(result: MethodChannel.Result) {
         SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
-            result.success(sdk.identity.partyIdentificationNumber)
+            mainHandler.post { result.success(sdk.identity.partyIdentificationNumber) }
         })
     }
 
     private fun handleSetPartyIdentificationNumber(call: MethodCall, result: MethodChannel.Result) {
-        val number = call.argument<String>("number")!!
+        val number = requireArg<String>(call, "number", result) ?: return
         SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
             sdk.identity.edit { this.partyIdentificationNumber = number }
         })
@@ -164,12 +176,12 @@ class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleGetPartyIdentificationType(result: MethodChannel.Result) {
         SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
-            result.success(sdk.identity.partyIdentificationType)
+            mainHandler.post { result.success(sdk.identity.partyIdentificationType) }
         })
     }
 
     private fun handleSetPartyIdentificationType(call: MethodCall, result: MethodChannel.Result) {
-        val type = call.argument<String>("type")!!
+        val type = requireArg<String>(call, "type", result) ?: return
         SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
             sdk.identity.edit { this.partyIdentificationType = type }
         })
@@ -181,13 +193,13 @@ class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     // region Events
 
     private fun handleTrack(call: MethodCall, result: MethodChannel.Result) {
-        val event = call.argument<Map<String, Any>>("event")!!
+        val event = requireArg<Map<String, Any>>(call, "event", result) ?: return
         EventUtility.toEvent(event)?.let { SFMCSdk.track(it) }
         result.success(null)
     }
 
     private fun handleSendImmediate(call: MethodCall, result: MethodChannel.Result) {
-        val event = call.argument<Map<String, Any>>("event")!!
+        val event = requireArg<Map<String, Any>>(call, "event", result) ?: return
         EventUtility.toEvent(event)?.let { SFMCSdk.sendImmediate(it) }
         result.success(null)
     }
@@ -197,7 +209,7 @@ class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     // region Logging & State
 
     private fun handleSetLogging(call: MethodCall, result: MethodChannel.Result) {
-        val level = call.argument<String>("level")!!
+        val level = requireArg<String>(call, "level", result) ?: return
         val logLevel = when (level.uppercase()) {
             "DEBUG" -> LogLevel.DEBUG
             "WARN" -> LogLevel.WARN
@@ -211,8 +223,8 @@ class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleGetSdkState(result: MethodChannel.Result) {
         SFMCSdk.requestSdk(SFMCSdkReadyListener { sdk ->
-            val json = sdk.getSdkState()
-            result.success(jsonObjectToMap(json))
+            val state = jsonObjectToMap(sdk.getSdkState())
+            mainHandler.post { result.success(state) }
         })
     }
 

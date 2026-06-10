@@ -30,6 +30,14 @@ import 'package:flutter/services.dart';
 
 import '../src/events.dart';
 
+/// Log levels for the native Marketing Cloud SDK.
+enum LogLevel {
+  debug,
+  warn,
+  error,
+  none,
+}
+
 /// Flutter bridge for SFMC Core SDK — identity, attributes, events, logging.
 class SFMCSdkModule {
   static const MethodChannel _channel = MethodChannel('sfmc/sfmc_core');
@@ -97,7 +105,9 @@ class SFMCSdkModule {
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/SFMCSdk/11.0/Protocols/IdentityInfo.html#/c:@M@SFMCSDK@objc(pl)SFIdentityInfo(py)attributes).
   static Future<Map<String, String>?> getAttributes() async {
     final result = await _channel.invokeMethod('getAttributes');
-    return result != null ? Map<String, String>.from(result as Map) : null;
+    if (result == null) return null;
+    final raw = result as Map;
+    return raw.map((k, v) => MapEntry(k.toString(), v?.toString() ?? ''));
   }
 
   /// Clears all attributes from the identity.
@@ -166,23 +176,23 @@ class SFMCSdkModule {
   /// Tracks an event, which could result in actions such as an In-App Message
   /// being displayed.
   ///
-  /// [event] A map representing the event, typically created via [SFMCEvent.toMap].
+  /// [event] An [SFMCEvent] instance (e.g., [CustomEvent], [CartEvent]).
   ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sfmcsdk/com.salesforce.marketingcloud.sfmcsdk/-s-f-m-c-sdk/-companion/track.html)
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/SFMCSdk/11.0/Classes/SFMCSdk.html#/c:@CM@SFMCSDK@objc(cs)SFMCSdk(cm)trackWithEvent:).
-  static Future<void> track(Map<String, dynamic> event) async {
-    await _channel.invokeMethod('track', {'event': event});
+  static Future<void> track(SFMCEvent event) async {
+    await _channel.invokeMethod('track', {'event': event.toMap()});
   }
 
   /// Tracks an event and sends it immediately without waiting for the next
   /// batch cycle.
   ///
-  /// [event] A map representing the event, typically created via [SFMCEvent.toMap].
+  /// [event] An [SFMCEvent] instance (e.g., [CustomEvent], [CartEvent]).
   ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sfmcsdk/com.salesforce.marketingcloud.sfmcsdk/-s-f-m-c-sdk/-companion/send-immediate.html)
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/SFMCSdk/11.0/Classes/SFMCSdk.html#/c:@CM@SFMCSDK@objc(cs)SFMCSdk(cm)sendImmediateWithEvent:).
-  static Future<void> sendImmediate(Map<String, dynamic> event) async {
-    await _channel.invokeMethod('sendImmediate', {'event': event});
+  static Future<void> sendImmediate(SFMCEvent event) async {
+    await _channel.invokeMethod('sendImmediate', {'event': event.toMap()});
   }
 
   /// Flushes all queued events to the Marketing Cloud servers immediately.
@@ -195,12 +205,10 @@ class SFMCSdkModule {
 
   /// Sets the log level for the native Marketing Cloud SDK.
   ///
-  /// [level] One of: "DEBUG", "WARN", "ERROR", "NONE".
-  ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sfmcsdk/com.salesforce.marketingcloud.sfmcsdk.components.logging/-log-level/index.html)
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/SFMCSdk/11.0/Classes/SFMCSdk.html#/c:@M@SFMCSDK@objc(cs)SFMCSdk(cm)setLoggerWithLogLevel:logOutputter:).
-  static Future<void> setLogging(String level) async {
-    await _channel.invokeMethod('setLogging', {'level': level});
+  static Future<void> setLogging(LogLevel level) async {
+    await _channel.invokeMethod('setLogging', {'level': level.name.toUpperCase()});
   }
 
   /// Returns the current SDK state as a JSON-compatible structure. This content

@@ -28,6 +28,8 @@
  */
 package com.salesforce.marketingcloud.flutter.push
 
+import android.os.Handler
+import android.os.Looper
 import com.salesforce.marketingcloud.pushfeature.PushFeature
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.EventChannel
@@ -37,7 +39,9 @@ import io.flutter.plugin.common.MethodChannel
 class SfmcPushPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private lateinit var channel: MethodChannel
     private lateinit var eventChannel: EventChannel
-    private val tokenStreamHandler = TokenStreamHandler()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val tokenStreamHandler = TokenStreamHandler(mainHandler)
+    @Volatile private var tokenListenerRegistered = false
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel = MethodChannel(binding.binaryMessenger, "sfmc/push")
@@ -66,45 +70,50 @@ class SfmcPushPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleRequestSdk(result: MethodChannel.Result) {
         PushFeature.requestSdk(PushFeature.WhenReadyListener { push ->
-            push.getPushMessageManager().registerTokenRefreshListener { token ->
-                tokenStreamHandler.send(token)
+            if (!tokenListenerRegistered) {
+                tokenListenerRegistered = true
+                push.getPushMessageManager().registerTokenRefreshListener { token ->
+                    tokenStreamHandler.send(token)
+                }
             }
-            result.success(null)
+            mainHandler.post { result.success(null) }
         })
     }
 
     private fun handleEnablePush(result: MethodChannel.Result) {
         PushFeature.requestSdk(PushFeature.WhenReadyListener {
             it.getPushMessageManager().enablePush()
-            result.success(null)
+            mainHandler.post { result.success(null) }
         })
     }
 
     private fun handleDisablePush(result: MethodChannel.Result) {
         PushFeature.requestSdk(PushFeature.WhenReadyListener {
             it.getPushMessageManager().disablePush()
-            result.success(null)
+            mainHandler.post { result.success(null) }
         })
     }
 
     private fun handleIsPushEnabled(result: MethodChannel.Result) {
         PushFeature.requestSdk(PushFeature.WhenReadyListener {
-            result.success(it.getPushMessageManager().isPushEnabled())
+            val enabled = it.getPushMessageManager().isPushEnabled()
+            mainHandler.post { result.success(enabled) }
         })
     }
 
     private fun handleGetPushToken(result: MethodChannel.Result) {
         PushFeature.requestSdk(PushFeature.WhenReadyListener {
-            result.success(it.getPushMessageManager().getPushToken())
+            val token = it.getPushMessageManager().getPushToken()
+            mainHandler.post { result.success(token) }
         })
     }
 
     // endregion
 }
 
-class TokenStreamHandler : EventChannel.StreamHandler {
+class TokenStreamHandler(private val mainHandler: Handler) : EventChannel.StreamHandler {
     private var sink: EventChannel.EventSink? = null
     override fun onListen(arguments: Any?, events: EventChannel.EventSink?) { sink = events }
     override fun onCancel(arguments: Any?) { sink = null }
-    fun send(value: Any?) { sink?.success(value) }
+    fun send(value: Any?) { mainHandler.post { sink?.success(value) } }
 }

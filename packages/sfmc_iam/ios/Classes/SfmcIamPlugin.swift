@@ -44,7 +44,7 @@ public class SfmcIamPlugin: NSObject, FlutterPlugin {
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         switch call.method {
         case "requestIamSdk":
-            InAppMessagingFeature.requestSdk { _ in result(nil) }
+            InAppMessagingFeature.requestSdk { _ in DispatchQueue.main.async { result(nil) } }
         case "showInAppMessage":
             handleShowInAppMessage(call, result: result)
         default:
@@ -62,7 +62,7 @@ public class SfmcIamPlugin: NSObject, FlutterPlugin {
         }
         InAppMessagingFeature.requestSdk { api in
             api?.showInAppMessage(messageId: messageId)
-            result(nil)
+            DispatchQueue.main.async { result(nil) }
         }
     }
 }

@@ -78,15 +78,15 @@ public class SfmcPushPlugin: NSObject, FlutterPlugin, FlutterStreamHandler, Flut
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         switch call.method {
         case "requestPushSdk":
-            PushFeature.requestSdk { _ in result(nil) }
+            handleRequestSdk(result)
         case "enablePush":
             handleSetPushEnabled(true, result: result)
         case "disablePush":
             handleSetPushEnabled(false, result: result)
         case "isPushEnabled":
-            PushFeature.requestSdk { api in result(api?.isPushEnabled() ?? false) }
+            handleIsPushEnabled(result)
         case "getPushToken":
-            PushFeature.requestSdk { api in result(api?.deviceToken()) }
+            handleGetPushToken(result)
         default:
             result(FlutterMethodNotImplemented)
         }
@@ -94,10 +94,30 @@ public class SfmcPushPlugin: NSObject, FlutterPlugin, FlutterStreamHandler, Flut
 
     // MARK: - Push
 
+    private func handleRequestSdk(_ result: @escaping FlutterResult) {
+        PushFeature.requestSdk { _ in
+            DispatchQueue.main.async { result(nil) }
+        }
+    }
+
     private func handleSetPushEnabled(_ enabled: Bool, result: @escaping FlutterResult) {
         PushFeature.requestSdk { api in
             api?.setPushEnabled(pushEnabled: enabled)
-            result(nil)
+            DispatchQueue.main.async { result(nil) }
+        }
+    }
+
+    private func handleIsPushEnabled(_ result: @escaping FlutterResult) {
+        PushFeature.requestSdk { api in
+            let enabled = api?.isPushEnabled() ?? false
+            DispatchQueue.main.async { result(enabled) }
+        }
+    }
+
+    private func handleGetPushToken(_ result: @escaping FlutterResult) {
+        PushFeature.requestSdk { api in
+            let token = api?.deviceToken()
+            DispatchQueue.main.async { result(token) }
         }
     }
 }

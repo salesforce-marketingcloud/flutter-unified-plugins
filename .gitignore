@@ -20,6 +20,9 @@ build/
 .flutter-plugins
 .flutter-plugins-dependencies
 *.iml
+**/GeneratedPluginRegistrant.java
+**/GeneratedPluginRegistrant.m
+**/GeneratedPluginRegistrant.h
 
 # Pub
 .pub-cache/
@@ -45,7 +48,7 @@ Pods/
 xcuserdata/
 DerivedData/
 *.xcuserstate
-*.xcworkspace
+*.xcworkspace/xcuserdata/
 
 # iOS build outputs
 **/ios/build/

@@ -63,7 +63,7 @@ public class SfmcMamPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         switch call.method {
         case "requestMamSdk":
-            MobileAppMessaging.requestSdk { _ in result(nil) }
+            MobileAppMessaging.requestSdk { _ in DispatchQueue.main.async { result(nil) } }
         case "getDeviceId":
             handleGetDeviceId(result)
         case "enableAnalytics":
@@ -85,7 +85,8 @@ public class SfmcMamPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
 
     private func handleGetDeviceId(_ result: @escaping FlutterResult) {
         MobileAppMessaging.requestSdk { mam in
-            result(mam?.deviceIdentifier())
+            let deviceId = mam?.deviceIdentifier()
+            DispatchQueue.main.async { result(deviceId) }
         }
     }
 
@@ -94,13 +95,14 @@ public class SfmcMamPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     private func handleSetAnalyticsEnabled(_ enabled: Bool, result: @escaping FlutterResult) {
         MobileAppMessaging.requestSdk { mam in
             mam?.setAnalyticsEnabled(enabled)
-            result(nil)
+            DispatchQueue.main.async { result(nil) }
         }
     }
 
     private func handleIsAnalyticsEnabled(_ result: @escaping FlutterResult) {
         MobileAppMessaging.requestSdk { mam in
-            result(mam?.isAnalyticsEnabled() ?? false)
+            let enabled = mam?.isAnalyticsEnabled() ?? false
+            DispatchQueue.main.async { result(enabled) }
         }
     }
 
@@ -109,16 +111,16 @@ public class SfmcMamPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     private func handleSetRegistrationCallback(_ result: @escaping FlutterResult) {
         MobileAppMessaging.requestSdk { [weak self] mam in
             mam?.setRegistrationCallback { registration in
-                self?.eventSink?(registration)
+                DispatchQueue.main.async { self?.eventSink?(registration) }
             }
-            result(nil)
+            DispatchQueue.main.async { result(nil) }
         }
     }
 
     private func handleUnsetRegistrationCallback(_ result: @escaping FlutterResult) {
         MobileAppMessaging.requestSdk { mam in
             mam?.unsetRegistrationCallback()
-            result(nil)
+            DispatchQueue.main.async { result(nil) }
         }
     }
 }

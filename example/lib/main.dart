@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:sfmc_core/sfmc_core.dart';
 import 'package:sfmc_push/sfmc_push.dart';
@@ -86,7 +85,9 @@ class _AppShellState extends State<AppShell> {
       await init();
       return true;
     } catch (e) {
-      setState(() => _warnings.add('$name: $e'));
+      if (mounted) {
+        setState(() => _warnings.add('$name: $e'));
+      }
       return false;
     }
   }

@@ -32,6 +32,7 @@ import 'package:flutter/services.dart';
 class PushModule {
   static const MethodChannel _channel = MethodChannel('sfmc/push');
   static const EventChannel _eventChannel = EventChannel('sfmc/push_events');
+  static Stream<String?>? _pushTokenStream;
 
   /// Requests the SFMC Push SDK module. Call this before using any other
   /// push methods.
@@ -76,6 +77,8 @@ class PushModule {
   /// A broadcast stream of push token updates. Emits a new token string
   /// whenever the push token changes.
   static Stream<String?> get pushTokenStream {
-    return _eventChannel.receiveBroadcastStream().map((event) => event as String?);
+    _pushTokenStream ??=
+        _eventChannel.receiveBroadcastStream().map((event) => event as String?);
+    return _pushTokenStream!;
   }
 }

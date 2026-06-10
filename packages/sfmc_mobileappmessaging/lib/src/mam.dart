@@ -33,6 +33,7 @@ class MobileAppMessaging {
   static const MethodChannel _channel =
       MethodChannel('sfmc/mobileappmessaging');
   static const EventChannel _eventChannel = EventChannel('sfmc/mam_events');
+  static Stream<Map<String, dynamic>>? _registrationStream;
 
   /// Requests the MobileAppMessaging SDK module. Call this before using any
   /// other MobileAppMessaging methods.
@@ -92,7 +93,8 @@ class MobileAppMessaging {
   /// A broadcast stream of registration events. Emits maps containing
   /// registration data whenever the registration changes.
   static Stream<Map<String, dynamic>> get registrationEvents {
-    return _eventChannel.receiveBroadcastStream().map(
+    _registrationStream ??= _eventChannel.receiveBroadcastStream().map(
         (event) => Map<String, dynamic>.from(event as Map));
+    return _registrationStream!;
   }
 }

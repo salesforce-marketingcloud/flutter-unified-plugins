@@ -48,7 +48,7 @@ public class SfmcCorePlugin: NSObject, FlutterPlugin {
         case "setProfileId":
             handleSetProfileId(call, result: result)
         case "getProfileId":
-            result(SFMCSdk.identity.get()?.profileId)
+            handleGetProfileId(result)
         case "setAttribute":
             handleSetAttribute(call, result: result)
         case "clearAttribute":
@@ -56,20 +56,19 @@ public class SfmcCorePlugin: NSObject, FlutterPlugin {
         case "setAttributes":
             handleSetAttributes(call, result: result)
         case "getAttributes":
-            result(SFMCSdk.identity.get()?.attributes ?? [:])
+            handleGetAttributes(result)
         case "clearAllAttributes":
-            SFMCSdk.identity.edit(identity: { $0.clearAllAttributes(); return $0 })
-            result(nil)
+            handleClearAllAttributes(result)
         case "getPartyIdentificationName":
-            result(SFMCSdk.identity.get()?.partyIdentificationName)
+            handleGetPartyIdentificationName(result)
         case "setPartyIdentificationName":
             handleSetPartyIdentificationName(call, result: result)
         case "getPartyIdentificationNumber":
-            result(SFMCSdk.identity.get()?.partyIdentificationNumber)
+            handleGetPartyIdentificationNumber(result)
         case "setPartyIdentificationNumber":
             handleSetPartyIdentificationNumber(call, result: result)
         case "getPartyIdentificationType":
-            result(SFMCSdk.identity.get()?.partyIdentificationType)
+            handleGetPartyIdentificationType(result)
         case "setPartyIdentificationType":
             handleSetPartyIdentificationType(call, result: result)
 
@@ -79,14 +78,13 @@ public class SfmcCorePlugin: NSObject, FlutterPlugin {
         case "sendImmediate":
             handleSendImmediate(call, result: result)
         case "flush":
-            SFMCSdk.flush()
-            result(nil)
+            handleFlush(result)
 
         // Logging
         case "setLogging":
             handleSetLogging(call, result: result)
         case "getSdkState":
-            result(SFMCSdk.state())
+            handleGetSdkState(result)
 
         default:
             result(FlutterMethodNotImplemented)
@@ -94,6 +92,40 @@ public class SfmcCorePlugin: NSObject, FlutterPlugin {
     }
 
     // MARK: - Identity
+
+    private func handleGetProfileId(_ result: @escaping FlutterResult) {
+        result(SFMCSdk.identity.get()?.profileId)
+    }
+
+    private func handleGetAttributes(_ result: @escaping FlutterResult) {
+        result(SFMCSdk.identity.get()?.attributes ?? [:])
+    }
+
+    private func handleClearAllAttributes(_ result: @escaping FlutterResult) {
+        SFMCSdk.identity.edit(identity: { $0.clearAllAttributes(); return $0 })
+        result(nil)
+    }
+
+    private func handleGetPartyIdentificationName(_ result: @escaping FlutterResult) {
+        result(SFMCSdk.identity.get()?.partyIdentificationName)
+    }
+
+    private func handleGetPartyIdentificationNumber(_ result: @escaping FlutterResult) {
+        result(SFMCSdk.identity.get()?.partyIdentificationNumber)
+    }
+
+    private func handleGetPartyIdentificationType(_ result: @escaping FlutterResult) {
+        result(SFMCSdk.identity.get()?.partyIdentificationType)
+    }
+
+    private func handleFlush(_ result: @escaping FlutterResult) {
+        SFMCSdk.flush()
+        result(nil)
+    }
+
+    private func handleGetSdkState(_ result: @escaping FlutterResult) {
+        result(SFMCSdk.state())
+    }
 
     private func handleSetProfileId(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         guard let args = call.arguments as? [String: Any],

@@ -43,8 +43,5 @@ android {
 }
 
 dependencies {
-    implementation project(':sfmc_core')
-    implementation project(':sfmc_push')
-    implementation project(':sfmc_iam')
     implementation "com.salesforce.marketingcloud:marketingcloudsdk:11.0.0"
 }
