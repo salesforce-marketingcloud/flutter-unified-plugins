@@ -2,7 +2,7 @@ package com.sfmcexample
 
 import android.app.Application
 import android.app.NotificationChannel
-import android.app.NotificationManager
+import android.app.NotificationManager as AndroidNotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -12,11 +12,12 @@ import android.util.Log
 import com.salesforce.marketingcloud.MarketingCloudConfig
 import com.salesforce.marketingcloud.UrlHandler
 import com.salesforce.marketingcloud.mobileappmessaging.MobileAppMessagingConfig
-import com.salesforce.marketingcloud.pushmodels.NotificationMessage
 import com.salesforce.marketingcloud.pushfeature.config.PushFeatureConfig
 import com.salesforce.marketingcloud.inappmessagingfeature.config.InAppMessagingFeatureConfig
 import com.salesforce.marketingcloud.pushfeature.notifications.NotificationCustomizationOptions
-import com.salesforce.marketingcloud.pushfeature.notifications.NotificationManager as SFMCNotificationManager
+import com.salesforce.marketingcloud.pushfeature.notifications.NotificationManager
+import com.salesforce.marketingcloud.pushmodels.NotificationMessage
+import com.salesforce.marketingcloud.pushmodels.NotificationMessage.Type as MessageType
 import com.salesforce.marketingcloud.sfmcsdk.SFMCSdk
 import com.salesforce.marketingcloud.sfmcsdk.SFMCSdkModuleConfig
 import com.salesforce.marketingcloud.sfmcsdk.components.logging.LogLevel
@@ -24,40 +25,19 @@ import com.salesforce.marketingcloud.sfmcsdk.components.logging.LogListener
 
 class MainApplication : Application() {
 
-    companion object {
-        const val EXTRA_PUSH_URL = "push_url"
-    }
-
     override fun onCreate() {
         super.onCreate()
 
-        ensureChannel()
-
+        // Surface SFMC SDK init / push / IAM / network activity in logcat for debug builds.
+        // Silent init failures (wrong app ID, missing access token, FirebaseApp not initialised)
+        // are very hard to diagnose without this. LogListener.AndroidLogger is an open class —
+        // instantiate with `()`. Release builds keep logging off so production users never see
+        // SDK chatter.
         if (BuildConfig.DEBUG) {
             SFMCSdk.setLogging(LogLevel.DEBUG, LogListener.AndroidLogger())
         }
 
         initializeSFMCSdk()
-    }
-
-    private fun ensureChannel() {
-        val channel = NotificationChannel(
-            SFMCNotificationManager.DEFAULT_CHANNEL_ID,
-            "Push Notifications",
-            NotificationManager.IMPORTANCE_DEFAULT
-        )
-        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-            .createNotificationChannel(channel)
-    }
-
-    private object SfmcUrlHandler : UrlHandler {
-        override fun handleUrl(context: Context, url: String, urlType: String): PendingIntent? {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            else PendingIntent.FLAG_UPDATE_CURRENT
-            return PendingIntent.getActivity(context, url.hashCode(), intent, flags)
-        }
     }
 
     private fun initializeSFMCSdk() {
@@ -77,19 +57,13 @@ class MainApplication : Application() {
                 .endpointUrl(BuildConfig.MAM_ENDPOINT_URL)
                 .build()
 
+            // PushFeatureConfig.Builder() and InAppMessagingFeatureConfig.Builder() constructors
+            // are INTERNAL — must use the static builder() factory. Writing .Builder() would
+            // fail with: "Cannot access 'constructor(): ...Builder': it is internal".
             pushFeatureModuleConfig = PushFeatureConfig.builder()
+                .setNotificationCustomizationOptions(buildNotificationOptions())
                 .setUrlHandler(SfmcUrlHandler)
-                .setNotificationCustomizationOptions(
-                    NotificationCustomizationOptions.create(
-                        android.R.drawable.ic_dialog_info,
-                        SFMCNotificationManager.NotificationLaunchIntentProvider { context, message ->
-                            buildLaunchIntent(context, message)
-                        },
-                        SFMCNotificationManager.NotificationChannelIdProvider { _, _ ->
-                            SFMCNotificationManager.DEFAULT_CHANNEL_ID
-                        }
-                    )
-                ).build()
+                .build()
 
             inAppMessagingFeatureModuleConfig = InAppMessagingFeatureConfig.builder()
                 .setUrlHandler(SfmcUrlHandler)
@@ -98,16 +72,141 @@ class MainApplication : Application() {
             Log.i("SFMCExample", "SFMC SDK initialization status: $initStatus")
         }
     }
-}
 
-private fun buildLaunchIntent(context: Context, message: NotificationMessage): PendingIntent {
-    val intent = Intent(context, Class.forName("com.sfmcexample.MainActivity")).apply {
-        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        message.url?.let { putExtra(MainApplication.EXTRA_PUSH_URL, it) }
+    // ─── Push notification simplified customization ─────────────────────────────
+    //
+    // Per https://developer.salesforce.com/docs/marketing/mobile-unified-sdk/guide/customize-push-notifications-android.html
+    // ("Simplified Customization"). We hand the SDK three things and it builds the
+    // notification itself:
+    //   1. small-icon resource id
+    //   2. NotificationLaunchIntentProvider — PendingIntent for the body tap
+    //   3. NotificationChannelIdProvider     — channel id (we ensure it exists)
+    private fun buildNotificationOptions(): NotificationCustomizationOptions {
+        return NotificationCustomizationOptions.create(
+            android.R.drawable.ic_dialog_info,
+            NotificationManager.NotificationLaunchIntentProvider { context, message ->
+                buildLaunchIntent(context, message)
+            },
+            NotificationManager.NotificationChannelIdProvider { context, _ ->
+                ensureChannel(context)
+            },
+        )
     }
-    val pendingFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-    else PendingIntent.FLAG_UPDATE_CURRENT
-    val base = PendingIntent.getActivity(context, message.id.hashCode(), intent, pendingFlags)
-    return SFMCNotificationManager.redirectIntentForAnalytics(context, base, message, true)
+
+    // Tap intent for the notification BODY, routed by message type (matches RN):
+    //   • OPEN_DIRECT / CLOUD_PAGE — dispatch the URL through SfmcUrlHandler, which opens it
+    //     externally (ACTION_VIEW → browser / deep-link target).
+    //   • OTHER (or a URL-less OpenDirect/CloudPage) — open MainActivity, carrying any URL as
+    //     the EXTRA_PUSH_URL extra so the Flutter layer can route/deep-link in-app.
+    //
+    // IMPORTANT: do NOT wrap the returned PendingIntent in redirectIntentForAnalytics here.
+    // When a NotificationLaunchIntentProvider is supplied, NotificationCustomizer already wraps
+    // our returned PendingIntent in redirectIntentForAnalytics before setting it as the content
+    // intent. Wrapping it ourselves too produces a trampoline-pointing-at-a-trampoline: the tap
+    // fires NotificationOpenActivity, whose launchIntent.send() then fires a SECOND
+    // NotificationOpenActivity (delivered to the lingering singleInstance task) instead of the
+    // real target — so nothing opens.
+    private fun buildLaunchIntent(
+        context: Context,
+        message: NotificationMessage,
+    ): PendingIntent {
+        return when (message.type) {
+            MessageType.OPEN_DIRECT -> message.url
+                ?.let { SfmcUrlHandler.handleUrl(context, it, UrlHandler.URL) }
+                ?: defaultActivityIntent(context, message)
+
+            MessageType.CLOUD_PAGE -> message.url
+                ?.let { SfmcUrlHandler.handleUrl(context, it, UrlHandler.CLOUD_PAGE) }
+                ?: defaultActivityIntent(context, message)
+
+            else -> defaultActivityIntent(context, message)
+        }
+    }
+
+    private fun defaultActivityIntent(
+        context: Context,
+        message: NotificationMessage,
+    ): PendingIntent {
+        val launch = Intent(context, MainActivity::class.java).apply {
+            // FLAG_ACTIVITY_NEW_TASK is REQUIRED here. The SDK's OpenedNotificationReceiver
+            // fires this PendingIntent via PendingIntent.send() from a BroadcastReceiver — a
+            // non-Activity context — and Android refuses to start an Activity from such a
+            // context without NEW_TASK (the launch is silently dropped).
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP
+            message.url?.let { putExtra(EXTRA_PUSH_URL, it) }
+        }
+        // Android 12+ requires explicit mutability. The SDK's analytics wrapper rewrites the
+        // wrapping intent, so the wrapped intent must be MUTABLE.
+        val mutability = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            PendingIntent.FLAG_MUTABLE
+        } else {
+            0
+        }
+        return PendingIntent.getActivity(
+            context,
+            message.id.hashCode(),
+            launch,
+            PendingIntent.FLAG_UPDATE_CURRENT or mutability,
+        )
+    }
+
+    // Register the SDK's default channel ("marketing") with a display name.
+    private fun ensureChannel(context: Context): String {
+        val channelId = NotificationManager.DEFAULT_CHANNEL_ID
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val sys = context.getSystemService(Context.NOTIFICATION_SERVICE) as AndroidNotificationManager
+            if (sys.getNotificationChannel(channelId) == null) {
+                sys.createNotificationChannel(
+                    NotificationChannel(
+                        channelId,
+                        "Push Notifications",
+                        AndroidNotificationManager.IMPORTANCE_DEFAULT,
+                    ),
+                )
+            }
+        }
+        return channelId
+    }
+
+    // ─── UrlHandler ─────────────────────────────────────────────────────────────
+    //
+    // Invoked by the SDK when a user taps a Web URL / App URL action button or
+    // carousel item in a push message. Returning a PendingIntent forwards control
+    // to that target; returning null lets the SDK silently drop the action.
+    // urlSource is one of UrlHandler.ACTION / DEEPLINK / CLOUD_PAGE / URL / APP_OPEN.
+    object SfmcUrlHandler : UrlHandler {
+        override fun handleUrl(context: Context, url: String, urlSource: String): PendingIntent? {
+            Log.i("SFMCExample", "SfmcUrlHandler: handleUrl: url: $url, urlSource: $urlSource")
+            val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return null
+            val intent = when (urlSource) {
+                UrlHandler.DEEPLINK -> Intent(Intent.ACTION_VIEW, uri).apply {
+                    setPackage(context.packageName)
+                }
+                UrlHandler.URL, UrlHandler.CLOUD_PAGE -> Intent(Intent.ACTION_VIEW, uri)
+                else -> Intent(Intent.ACTION_VIEW, uri)
+            }
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            // ACTION_VIEW with a URL is an implicit intent. Targeting Android 14+ disallows
+            // FLAG_MUTABLE on PendingIntents that wrap implicit intents, so this MUST be
+            // FLAG_IMMUTABLE. redirectIntentForAnalytics wraps this PendingIntent rather
+            // than mutating its inner Intent, so immutable is correct.
+            val mutability = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                PendingIntent.FLAG_IMMUTABLE
+            } else {
+                0
+            }
+            return PendingIntent.getActivity(
+                context,
+                url.hashCode(),
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or mutability,
+            )
+        }
+    }
+
+    companion object {
+        const val EXTRA_PUSH_URL = "com.sfmcexample.PUSH_URL"
+    }
 }
