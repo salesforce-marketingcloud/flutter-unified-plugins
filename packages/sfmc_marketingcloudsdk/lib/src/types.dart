@@ -63,8 +63,8 @@ class InboxMessage {
   /// The end date in UTC string format.
   final String? endDateUtc;
 
-  /// Custom key-value pairs associated with the message.
-  final Map<String, String>? custom;
+  /// Custom JSON payload associated with the message.
+  final String? custom;
 
   /// Media attached to the message.
   final InboxMedia? media;
@@ -97,9 +97,7 @@ class InboxMessage {
       sendDateUtc: map['sendDateUtc'] as String?,
       startDateUtc: map['startDateUtc'] as String?,
       endDateUtc: map['endDateUtc'] as String?,
-      custom: map['custom'] != null
-          ? Map<String, String>.from(map['custom'] as Map)
-          : null,
+      custom: map['custom'] as String?,
       media: map['media'] != null
           ? InboxMedia.fromMap(Map<String, dynamic>.from(map['media'] as Map))
           : null,
@@ -175,8 +173,8 @@ class NotificationMessage {
   /// The notification type.
   final String? type;
 
-  /// Custom key-value pairs associated with the notification.
-  final Map<String, String>? custom;
+  /// Custom JSON payload associated with the notification.
+  final String? custom;
 
   const NotificationMessage({
     this.id,
@@ -197,9 +195,7 @@ class NotificationMessage {
       sound: map['sound'] as String?,
       url: map['url'] as String?,
       type: map['type'] as String?,
-      custom: map['custom'] != null
-          ? Map<String, String>.from(map['custom'] as Map)
-          : null,
+      custom: map['custom'] as String?,
     );
   }
 

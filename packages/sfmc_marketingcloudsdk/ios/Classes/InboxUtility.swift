@@ -105,6 +105,19 @@ internal class InboxUtility {
             item.removeValue(forKey: "media.url")
             item.removeValue(forKey: "media.altText")
 
+            if let customDict = m["custom"] as? [AnyHashable: Any] {
+                if let jsonData = try? JSONSerialization.data(withJSONObject: customDict),
+                   let jsonString = String(data: jsonData, encoding: .utf8) {
+                    item["custom"] = jsonString
+                } else {
+                    item["custom"] = nil
+                }
+            } else if let customStr = m["custom"] as? String {
+                item["custom"] = customStr
+            } else {
+                item["custom"] = nil
+            }
+
             if let nm = m["notificationMessage"] as? [AnyHashable: Any] {
                 item["notificationMessage"] = processNotificationMessage(nm)
             }
