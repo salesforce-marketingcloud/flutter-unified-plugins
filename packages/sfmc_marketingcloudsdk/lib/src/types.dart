@@ -42,8 +42,14 @@ class InboxMessage {
   /// The message title.
   final String? title;
 
+  /// The message subtitle.
+  final String? subtitle;
+
   /// The alert/body text.
   final String? alert;
+
+  /// The notification sound name.
+  final String? sound;
 
   /// The URL associated with the message.
   final String? url;
@@ -66,14 +72,31 @@ class InboxMessage {
   /// Custom JSON payload associated with the message.
   final String? custom;
 
+  /// Custom key-value pairs associated with the message.
+  final Map<String, dynamic>? customKeys;
+
+  /// Message type identifier.
+  final int? messageType;
+
+  /// Inbox-specific message body.
+  final String? inboxMessage;
+
+  /// Inbox-specific subtitle.
+  final String? inboxSubtitle;
+
   /// Media attached to the message.
   final InboxMedia? media;
+
+  /// Associated notification message data.
+  final NotificationMessage? notificationMessage;
 
   const InboxMessage({
     this.id,
     this.subject,
     this.title,
+    this.subtitle,
     this.alert,
+    this.sound,
     this.url,
     this.read = false,
     this.deleted = false,
@@ -81,7 +104,12 @@ class InboxMessage {
     this.startDateUtc,
     this.endDateUtc,
     this.custom,
+    this.customKeys,
+    this.messageType,
+    this.inboxMessage,
+    this.inboxSubtitle,
     this.media,
+    this.notificationMessage,
   });
 
   /// Creates an [InboxMessage] from a platform channel map.
@@ -90,7 +118,9 @@ class InboxMessage {
       id: map['id'] as String?,
       subject: map['subject'] as String?,
       title: map['title'] as String?,
+      subtitle: map['subtitle'] as String?,
       alert: map['alert'] as String?,
+      sound: map['sound'] as String?,
       url: map['url'] as String?,
       read: map['read'] as bool? ?? false,
       deleted: map['deleted'] as bool? ?? false,
@@ -98,8 +128,17 @@ class InboxMessage {
       startDateUtc: map['startDateUtc'] as String?,
       endDateUtc: map['endDateUtc'] as String?,
       custom: map['custom'] as String?,
+      customKeys: map['customKeys'] != null
+          ? Map<String, dynamic>.from(map['customKeys'] as Map)
+          : null,
+      messageType: map['messageType'] as int?,
+      inboxMessage: map['inboxMessage'] as String?,
+      inboxSubtitle: map['inboxSubtitle'] as String?,
       media: map['media'] != null
           ? InboxMedia.fromMap(Map<String, dynamic>.from(map['media'] as Map))
+          : null,
+      notificationMessage: map['notificationMessage'] != null
+          ? NotificationMessage.fromMap(Map<String, dynamic>.from(map['notificationMessage'] as Map))
           : null,
     );
   }
@@ -110,7 +149,9 @@ class InboxMessage {
       'id': id,
       'subject': subject,
       'title': title,
+      'subtitle': subtitle,
       'alert': alert,
+      'sound': sound,
       'url': url,
       'read': read,
       'deleted': deleted,
@@ -118,7 +159,12 @@ class InboxMessage {
       'startDateUtc': startDateUtc,
       'endDateUtc': endDateUtc,
       'custom': custom,
+      'customKeys': customKeys,
+      'messageType': messageType,
+      'inboxMessage': inboxMessage,
+      'inboxSubtitle': inboxSubtitle,
       'media': media?.toMap(),
+      'notificationMessage': notificationMessage?.toMap(),
     };
   }
 }
@@ -161,11 +207,17 @@ class NotificationMessage {
   /// The notification title.
   final String? title;
 
+  /// The notification subtitle.
+  final String? subtitle;
+
   /// The notification alert/body text.
   final String? alert;
 
   /// The notification sound name.
   final String? sound;
+
+  /// The sound file name.
+  final String? soundName;
 
   /// The URL associated with the notification.
   final String? url;
@@ -173,17 +225,47 @@ class NotificationMessage {
   /// The notification type.
   final String? type;
 
+  /// The notification trigger.
+  final String? trigger;
+
   /// Custom JSON payload associated with the notification.
   final String? custom;
+
+  /// Custom key-value pairs associated with the notification.
+  final Map<String, dynamic>? customKeys;
+
+  /// The media URL.
+  final String? mediaUrl;
+
+  /// The media alt text.
+  final String? mediaAltText;
+
+  /// The notification payload.
+  final Map<String, dynamic>? payload;
+
+  /// The region information.
+  final String? region;
+
+  /// Rich features information.
+  final String? richFeatures;
 
   const NotificationMessage({
     this.id,
     this.title,
+    this.subtitle,
     this.alert,
     this.sound,
+    this.soundName,
     this.url,
     this.type,
+    this.trigger,
     this.custom,
+    this.customKeys,
+    this.mediaUrl,
+    this.mediaAltText,
+    this.payload,
+    this.region,
+    this.richFeatures,
   });
 
   /// Creates a [NotificationMessage] from a platform channel map.
@@ -191,11 +273,24 @@ class NotificationMessage {
     return NotificationMessage(
       id: map['id'] as String?,
       title: map['title'] as String?,
+      subtitle: map['subtitle'] as String?,
       alert: map['alert'] as String?,
       sound: map['sound'] as String?,
+      soundName: map['soundName'] as String?,
       url: map['url'] as String?,
       type: map['type'] as String?,
+      trigger: map['trigger'] as String?,
       custom: map['custom'] as String?,
+      customKeys: map['customKeys'] != null
+          ? Map<String, dynamic>.from(map['customKeys'] as Map)
+          : null,
+      mediaUrl: map['mediaUrl'] as String?,
+      mediaAltText: map['mediaAltText'] as String?,
+      payload: map['payload'] != null
+          ? Map<String, dynamic>.from(map['payload'] as Map)
+          : null,
+      region: map['region'] as String?,
+      richFeatures: map['richFeatures'] as String?,
     );
   }
 
@@ -204,11 +299,20 @@ class NotificationMessage {
     return {
       'id': id,
       'title': title,
+      'subtitle': subtitle,
       'alert': alert,
       'sound': sound,
+      'soundName': soundName,
       'url': url,
       'type': type,
+      'trigger': trigger,
       'custom': custom,
+      'customKeys': customKeys,
+      'mediaUrl': mediaUrl,
+      'mediaAltText': mediaAltText,
+      'payload': payload,
+      'region': region,
+      'richFeatures': richFeatures,
     };
   }
 }
