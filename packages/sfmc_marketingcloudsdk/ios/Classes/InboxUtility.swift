@@ -39,24 +39,12 @@ internal class InboxUtility {
 
     static func processNotificationMessage(_ nm: [AnyHashable: Any]) -> [String: Any?] {
         var result: [String: Any?] = [:]
-        result["id"] = nm["id"] as? String ?? ""
-        result["alert"] = nm["alert"] as? String ?? ""
-        result["sound"] = nm["sound"] as? String
-        result["soundName"] = nm["soundName"] as? String
-        result["title"] = nm["title"] as? String
-        result["subtitle"] = nm["subtitle"] as? String
-        result["type"] = nm["type"] as? String ?? ""
-        result["trigger"] = nm["trigger"] as? String ?? ""
-        result["url"] = nm["url"] as? String
-        result["mediaUrl"] = nm["mediaUrl"] as? String
-        result["mediaAltText"] = nm["mediaAltText"] as? String
-        result["custom"] = nm["custom"] as? String
-        if let customKeys = nm["customKeys"] as? [String: String] {
-            result["customKeys"] = customKeys
+        for (key, value) in nm {
+            guard let k = key as? String else { continue }
+            result[k] = value
         }
-        if let payload = nm["payload"] as? [String: String] {
-            result["payload"] = payload
-        }
+        result["type"] = nm["messageType"] as? String ?? ""
+        result.removeValue(forKey: "messageType")
         return result
     }
 

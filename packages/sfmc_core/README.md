@@ -39,7 +39,7 @@ final attrs = await SFMCSdkModule.getAttributes();
 
 // Custom event
 await SFMCSdkModule.track(
-  CustomEvent(name: 'app_open', attributes: {'screen': 'home'}).toMap(),
+  CustomEvent(name: 'app_open', attributes: {'screen': 'home'}),
 );
 
 // Cart event
@@ -52,7 +52,7 @@ await SFMCSdkModule.track(
       price: 9.99,
       currency: 'USD',
     ),
-  ).toMap(),
+  ),
 );
 ```
 
@@ -74,8 +74,8 @@ await SFMCSdkModule.track(
 | `getPartyIdentificationName()` | `Future<String?>` | Get party identification name |
 | `getPartyIdentificationNumber()` | `Future<String?>` | Get party identification number |
 | `getPartyIdentificationType()` | `Future<String?>` | Get party identification type |
-| `track(event)` | `Future<void>` | Track a structured event |
-| `sendImmediate(event)` | `Future<void>` | Send event immediately (bypasses batching) |
+| `track(SFMCEvent)` | `Future<void>` | Track a structured event |
+| `sendImmediate(SFMCEvent)` | `Future<void>` | Send event immediately (bypasses batching) |
 | `flush()` | `Future<void>` | Flush pending analytics (60s throttle) |
 | `setLogging(level)` | `Future<void>` | Set log level: `'DEBUG'`, `'WARN'`, `'ERROR'`, `'NONE'` |
 | `getSdkState()` | `Future<dynamic>` | Get full SDK state as JSON object |

@@ -58,7 +58,7 @@ PushModule.pushTokenStream.listen((token) {
 
 | Stream | Type | Description |
 |--------|------|-------------|
-| `pushTokenStream` | `Stream<String?>` | Emits a new token whenever the push token changes |
+| `pushTokenStream` | `Stream<String?>` | Emits a new token whenever the push token changes (Android only) |
 
 ## Notes
 

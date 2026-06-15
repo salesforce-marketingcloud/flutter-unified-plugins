@@ -111,10 +111,29 @@ public class SfmcMamPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     private func handleSetRegistrationCallback(_ result: @escaping FlutterResult) {
         MobileAppMessaging.requestSdk { [weak self] mam in
             mam?.setRegistrationCallback { registration in
-                DispatchQueue.main.async { self?.eventSink?(registration) }
+                let payload = self?.sanitizeForChannel(registration)
+                DispatchQueue.main.async { self?.eventSink?(payload) }
             }
             DispatchQueue.main.async { result(nil) }
         }
+    }
+
+    private func sanitizeForChannel(_ obj: Any?) -> [String: Any] {
+        guard let dict = obj as? [AnyHashable: Any] else { return [:] }
+        var result: [String: Any] = [:]
+        for (key, value) in dict {
+            guard let k = key as? String else { continue }
+            if let nested = value as? [AnyHashable: Any] {
+                result[k] = sanitizeForChannel(nested)
+            } else if let array = value as? [Any] {
+                result[k] = array.map { item in
+                    (item as? [AnyHashable: Any]).map { sanitizeForChannel($0) } ?? item
+                }
+            } else {
+                result[k] = value
+            }
+        }
+        return result
     }
 
     private func handleUnsetRegistrationCallback(_ result: @escaping FlutterResult) {

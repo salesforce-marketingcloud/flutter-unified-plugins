@@ -29,21 +29,15 @@ import Flutter
 import UIKit
 import PushFeatureSDK
 
-public class SfmcPushPlugin: NSObject, FlutterPlugin, FlutterStreamHandler, FlutterApplicationLifeCycleDelegate {
-    private var eventSink: FlutterEventSink?
+public class SfmcPushPlugin: NSObject, FlutterPlugin, FlutterApplicationLifeCycleDelegate {
 
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(
             name: "sfmc/push",
             binaryMessenger: registrar.messenger()
         )
-        let eventChannel = FlutterEventChannel(
-            name: "sfmc/push_events",
-            binaryMessenger: registrar.messenger()
-        )
         let instance = SfmcPushPlugin()
         registrar.addMethodCallDelegate(instance, channel: channel)
-        eventChannel.setStreamHandler(instance)
         registrar.addApplicationDelegate(instance)
     }
 
@@ -59,18 +53,6 @@ public class SfmcPushPlugin: NSObject, FlutterPlugin, FlutterStreamHandler, Flut
         }
         completionHandler(.newData)
         return true
-    }
-
-    // MARK: - Stream Handler
-
-    public func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
-        self.eventSink = events
-        return nil
-    }
-
-    public func onCancel(withArguments arguments: Any?) -> FlutterError? {
-        self.eventSink = nil
-        return nil
     }
 
     // MARK: - Method Channel

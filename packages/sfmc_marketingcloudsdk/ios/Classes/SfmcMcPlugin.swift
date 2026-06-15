@@ -33,6 +33,7 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     private var eventSink: FlutterEventSink?
     private var channel: FlutterMethodChannel?
     private var refreshResult: FlutterResult?
+    private var inboxResponseListenerRegistered = false
 
     deinit {
         NotificationCenter.default.removeObserver(self)
@@ -211,6 +212,10 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     }
 
     private func handleRefreshInbox(_ result: @escaping FlutterResult) {
+        guard refreshResult == nil else {
+            result(false)
+            return
+        }
         MarketingCloudSdk.requestSdk { [weak self] sdk in
             let success = sdk?.refreshMessages() ?? false
             if success {
@@ -438,15 +443,39 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     private func handleSetRegistrationCallback(_ result: @escaping FlutterResult) {
         MarketingCloudSdk.requestSdk { [weak self] sdk in
             sdk?.setRegistrationCallback { registration in
-                DispatchQueue.main.async { self?.eventSink?(registration) }
+                let payload = self?.sanitizeForChannel(registration)
+                DispatchQueue.main.async { self?.eventSink?(payload) }
             }
             DispatchQueue.main.async { result(nil) }
         }
     }
 
+    private func sanitizeForChannel(_ obj: Any?) -> [String: Any] {
+        guard let dict = obj as? [AnyHashable: Any] else { return [:] }
+        var result: [String: Any] = [:]
+        for (key, value) in dict {
+            guard let k = key as? String else { continue }
+            if let nested = value as? [AnyHashable: Any] {
+                result[k] = sanitizeForChannel(nested)
+            } else if let array = value as? [Any] {
+                result[k] = array.map { item in
+                    (item as? [AnyHashable: Any]).map { sanitizeForChannel($0) } ?? item
+                }
+            } else {
+                result[k] = value
+            }
+        }
+        return result
+    }
+
     // MARK: - Inbox Response Listener
 
     private func handleRegisterInboxResponseListener(_ result: @escaping FlutterResult) {
+        guard !inboxResponseListenerRegistered else {
+            result(nil)
+            return
+        }
+        inboxResponseListenerRegistered = true
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(onInboxResponse(_:)),
@@ -457,6 +486,11 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     }
 
     private func handleUnregisterInboxResponseListener(_ result: @escaping FlutterResult) {
+        guard inboxResponseListenerRegistered else {
+            result(nil)
+            return
+        }
+        inboxResponseListenerRegistered = false
         NotificationCenter.default.removeObserver(
             self,
             name: NSNotification.Name("SFMCInboxMessagesMessageResponseSucceededNotification"),

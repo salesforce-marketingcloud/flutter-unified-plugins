@@ -34,6 +34,7 @@ class EventUtility {
         guard let objType = dict["objType"] as? String else { return nil }
 
         switch objType {
+        // iOS SDK uses CustomEvent for both custom and engagement categories
         case "CustomEvent", "EngagementEvent":
             return customEventFromDictionary(dict)
         case "SystemEvent":

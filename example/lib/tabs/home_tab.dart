@@ -158,6 +158,7 @@ class _HomeTabState extends State<HomeTab> {
     final nameController = TextEditingController();
     final keyController = TextEditingController();
     final valueController = TextEditingController();
+    final Map<String, String> attributes = {};
     bool sendImmediate = false;
 
     await showDialog(
@@ -176,13 +177,42 @@ class _HomeTabState extends State<HomeTab> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: keyController,
-                  decoration: const InputDecoration(labelText: 'Attribute Key (optional)', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(labelText: 'Attribute Key', border: OutlineInputBorder()),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: valueController,
-                  decoration: const InputDecoration(labelText: 'Attribute Value (optional)', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(labelText: 'Attribute Value', border: OutlineInputBorder()),
                 ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add Attribute'),
+                    onPressed: () {
+                      final key = keyController.text.trim();
+                      final value = valueController.text.trim();
+                      if (key.isNotEmpty) {
+                        setDialogState(() => attributes[key] = value);
+                        keyController.clear();
+                        valueController.clear();
+                      }
+                    },
+                  ),
+                ),
+                if (attributes.isNotEmpty) ...[
+                  const Divider(),
+                  ...attributes.entries.map((e) => ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('${e.key}: ${e.value}'),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () => setDialogState(() => attributes.remove(e.key)),
+                        ),
+                      )),
+                ],
                 SwitchListTile(
                   title: const Text('Send Immediate'),
                   value: sendImmediate,
@@ -198,11 +228,14 @@ class _HomeTabState extends State<HomeTab> {
               onPressed: () async {
                 final name = nameController.text.trim();
                 if (name.isEmpty) return;
-                Map<String, dynamic>? attrs;
-                if (keyController.text.trim().isNotEmpty) {
-                  attrs = {keyController.text.trim(): valueController.text.trim()};
+                final key = keyController.text.trim();
+                if (key.isNotEmpty) {
+                  attributes[key] = valueController.text.trim();
                 }
-                final event = CustomEvent(name: name, attributes: attrs);
+                final event = CustomEvent(
+                  name: name,
+                  attributes: attributes.isNotEmpty ? attributes : null,
+                );
                 if (sendImmediate) {
                   await SFMCSdkModule.sendImmediate(event);
                 } else {

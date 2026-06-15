@@ -83,10 +83,11 @@ For full setup instructions, see the [Android SDK Integration Guide](https://dev
 
 ### iOS Setup
 
-1. **Install CocoaPods dependencies** — run `cd ios && pod install`.
-2. **Configure APNs** — set up an Authentication Key (`.p8`) or Certificate (`.p12`) in your Apple Developer account and upload to MobilePush Administration.
-3. **Configure the SDK** in your `AppDelegate.swift` using the multi-module `ConfigBuilder` pattern. See [Configure the SDK](https://developer.salesforce.com/docs/marketing/mobile-unified-sdk/guide/ios-sdk-integration.html#configure-the-sdk).
-4. **Enable push notifications** in Xcode: Push Notifications and Background Modes (Remote Notifications) capabilities.
+1. **Run `flutter pub get`** from the project root first — this generates `.flutter-plugins` and `.flutter-plugins-dependencies` which CocoaPods needs to resolve plugin symlinks.
+2. **Install CocoaPods dependencies** — run `cd ios && pod install`.
+3. **Configure APNs** — set up an Authentication Key (`.p8`) or Certificate (`.p12`) in your Apple Developer account and upload to MobilePush Administration.
+4. **Configure the SDK** in your `AppDelegate.swift` using the multi-module `ConfigBuilder` pattern. See [Configure the SDK](https://developer.salesforce.com/docs/marketing/mobile-unified-sdk/guide/ios-sdk-integration.html#configure-the-sdk).
+5. **Enable push notifications** in Xcode: Push Notifications and Background Modes (Remote Notifications) capabilities.
 
 For full setup instructions, see the [iOS SDK Integration Guide](https://developer.salesforce.com/docs/marketing/mobile-unified-sdk/guide/ios-sdk-integration.html).
 
@@ -101,7 +102,7 @@ await SFMCSdkModule.requestSdk();
 await SFMCSdkModule.setProfileId('user-123');
 await SFMCSdkModule.setAttribute('plan', 'pro');
 await SFMCSdkModule.track(
-  CustomEvent(name: 'purchase', attributes: {'amount': '49.99'}).toMap(),
+  CustomEvent(name: 'purchase', attributes: {'amount': '49.99'}),
 );
 
 // Use the engagement product

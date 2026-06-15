@@ -1,96 +1,106 @@
+import CoreGraphics
 import UserNotifications
 import MCExtensionSDK
 import UniformTypeIdentifiers
 
 class NotificationService: SFMCNotificationService {
-
+    static let mediaUrlKey = "_mediaUrl"
+    static let altTextKey = "_mediaAlt"
+    static let defaultMediaExtension = ".jpg"
+    
     override func sfmcProvideConfig() -> SFNotificationServiceConfig {
-        #if DEBUG
-        return SFNotificationServiceConfig(logLevel: .debug, shouldShowCarouselThumbnail: true)
-        #else
-        return SFNotificationServiceConfig(logLevel: .none, shouldShowCarouselThumbnail: true)
-        #endif
+#if MAM_CUSTOM_HEADER
+        return SFNotificationServiceConfig(logLevel: .debug, customHeaders: ["x-salesforce-region": "us-west-2"])
+#else
+        return SFNotificationServiceConfig(logLevel: .debug)
+#endif
     }
 
     override func sfmcDidReceive(_ request: UNNotificationRequest,
                                  mutableContent: UNMutableNotificationContent,
                                  withContentHandler contentHandler: @escaping ([AnyHashable: Any]?) -> Void) {
-        guard let mediaUrlString = mutableContent.userInfo["_mediaUrl"] as? String,
-              let mediaUrl = URL(string: mediaUrlString) else {
+        if let mediaUrlString = mutableContent.userInfo[NotificationService.mediaUrlKey] as? String {
+            self.downloadMediaAndSetAttachment(for: mediaUrlString, mutableContent: mutableContent) { [weak self] isAttachmentAddSuccess in
+                if !isAttachmentAddSuccess {
+                    self?.setAltText(for: mutableContent)
+                }
+                
+                contentHandler(nil)
+            }
+        } else {
+            // No media URL found in the payload
             contentHandler(nil)
+        }
+    }
+    
+    func downloadMediaAndSetAttachment(for mediaUrlValue: String, mutableContent: UNMutableNotificationContent, completionHandler: @escaping (_ isAttachSuccess: Bool) -> Void) {
+        guard let mediaUrl = URL(string: mediaUrlValue) else {
+            completionHandler(false)
             return
         }
-
-        downloadMedia(from: mediaUrl) { [weak self] localUrl in
-            guard let self = self else {
-                contentHandler(nil)
-                return
-            }
-
-            if let localUrl = localUrl,
-               let attachment = self.createAttachment(from: localUrl) {
-                mutableContent.attachments = [attachment]
-            } else {
-                self.setAltText(for: mutableContent)
-            }
-
-            contentHandler(nil)
-        }
-    }
-
-    // MARK: - Media Handling
-
-    private func downloadMedia(from url: URL, completion: @escaping (URL?) -> Void) {
-        let session = URLSession(configuration: .default)
-        session.downloadTask(with: url) { location, response, error in
-            guard error == nil,
-                  let httpResponse = response as? HTTPURLResponse,
-                  (200...299).contains(httpResponse.statusCode),
-                  let location = location else {
-                completion(nil)
-                return
-            }
-
-            let fileExtension = self.fileExtension(from: httpResponse.mimeType)
-            let destinationUrl = URL(fileURLWithPath: location.path + fileExtension)
-
-            try? FileManager.default.removeItem(at: destinationUrl)
-
-            do {
-                try FileManager.default.moveItem(at: location, to: destinationUrl)
-                completion(destinationUrl)
-            } catch {
-                completion(nil)
-            }
+        
+        let session = URLSession(configuration: URLSessionConfiguration.default)
+        session.downloadTask(with: mediaUrl) { [weak self] location, responese, error in
+            self?.handleDownloadTaskResponse(mutableContent: mutableContent, location: location, response: responese, error: error, completionHandler: completionHandler)
         }.resume()
     }
-
-    private func createAttachment(from localUrl: URL) -> UNNotificationAttachment? {
-        let options: [String: Any] = [
-            UNNotificationAttachmentOptionsThumbnailHiddenKey: false,
-            UNNotificationAttachmentOptionsThumbnailClippingRectKey:
-                CGRect.zero.dictionaryRepresentation as Any
-        ]
-        return try? UNNotificationAttachment(
-            identifier: "attachmentIdentifier",
-            url: localUrl,
-            options: options
-        )
-    }
-
-    private func fileExtension(from mimeType: String?) -> String {
-        guard let mimeType = mimeType else { return ".jpg" }
-
-        if let utType = UTType(mimeType: mimeType),
-           let ext = utType.preferredFilenameExtension {
-            return "." + ext
+    
+    func handleDownloadTaskResponse(mutableContent: UNMutableNotificationContent, location: URL?, response: URLResponse?, error: Error?, completionHandler: @escaping (_ isAttachSuccess: Bool) -> Void) {
+        guard let downloadResponse = response as? HTTPURLResponse,
+                (downloadResponse.statusCode >= 200 && downloadResponse.statusCode <= 299),
+                let validLocation = location else {
+            completionHandler(false)
+            return
         }
-        return ".jpg"
-    }
-
-    private func setAltText(for content: UNMutableNotificationContent) {
-        if let altText = content.userInfo["_mediaAlt"] as? String, !altText.isEmpty {
-            content.body = altText
+        
+        let bestGuessFileExension = self.fileExtension(from: downloadResponse.mimeType)
+        let localMediaUrl = URL.init(fileURLWithPath: validLocation.path + bestGuessFileExension)
+        try? FileManager.default.removeItem(at: localMediaUrl)
+        
+        guard let _ = try? FileManager.default.moveItem(at: validLocation, to: localMediaUrl) else {
+            completionHandler(false)
+            return
         }
+        
+        guard let mediaAttachment = self.createMediaAttachment(localMediaUrl) else {
+            completionHandler(false)
+            return
+        }
+        
+        mutableContent.attachments = [mediaAttachment]
+        completionHandler(true)
+    }
+    
+    func createMediaAttachment(_ localMediaUrl: URL) -> UNNotificationAttachment? {
+        let clipRect = CGRectZero
+        let mediaAttachment = try? UNNotificationAttachment(identifier: "attachmentIdentifier",
+                                                            url: localMediaUrl,
+                                                            options: [UNNotificationAttachmentOptionsThumbnailHiddenKey: false,
+                                                                UNNotificationAttachmentOptionsThumbnailClippingRectKey: clipRect.dictionaryRepresentation])
+        return mediaAttachment
+    }
+    
+    func fileExtension(from mimeTypeValue: String?) -> String {
+        var fileExtension = NotificationService.defaultMediaExtension
+        
+        guard let mimeType = mimeTypeValue else {
+            return fileExtension
+        }
+        
+        if #available(iOS 14.0, *) {
+            guard let type = UTType(mimeType: mimeType), let ext = type.preferredFilenameExtension else {
+                return fileExtension
+            }
+            fileExtension = "." + ext
+        }
+        return fileExtension
+    }
+    
+    func setAltText(for mutableContent: UNMutableNotificationContent) {
+        guard let mediaAltText = mutableContent.userInfo[NotificationService.altTextKey] as? String, !mediaAltText.isEmpty else {
+            return
+        }
+        
+        mutableContent.body = mediaAltText
     }
 }
