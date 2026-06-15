@@ -104,6 +104,19 @@ class InboxTabState extends State<InboxTab> {
     await _loadMessages();
   }
 
+  // Used by the swipe-to-dismiss path. A Dismissible requires its item to be gone
+  // from the backing list by the time onDismissed returns — otherwise the next build
+  // re-creates the same Dismissible and Flutter throws "A dismissed Dismissible widget
+  // is still part of the tree." So remove it from _messages synchronously here, then
+  // run the SDK delete and count refresh in the background.
+  void _dismissMessage(InboxMessage msg) {
+    final id = msg.id;
+    setState(() => _messages.remove(msg));
+    if (id != null) {
+      _deleteMessage(id);
+    }
+  }
+
   Future<void> markAllRead() async {
     await MarketingCloudSdk.markAllMessagesRead();
     await _loadMessages();
@@ -260,9 +273,7 @@ class InboxTabState extends State<InboxTab> {
                           padding: const EdgeInsets.only(right: 16),
                           child: const Icon(Icons.delete, color: Colors.white),
                         ),
-                        onDismissed: (_) {
-                          if (msg.id != null) _deleteMessage(msg.id!);
-                        },
+                        onDismissed: (_) => _dismissMessage(msg),
                         child: ListTile(
                           leading: Icon(
                             isRead ? Icons.mail_outline : Icons.mail,
