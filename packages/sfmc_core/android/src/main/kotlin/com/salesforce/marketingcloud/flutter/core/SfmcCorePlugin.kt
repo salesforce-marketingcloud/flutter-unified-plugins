@@ -194,13 +194,25 @@ class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleTrack(call: MethodCall, result: MethodChannel.Result) {
         val event = requireArg<Map<String, Any>>(call, "event", result) ?: return
-        EventUtility.toEvent(event)?.let { SFMCSdk.track(it) }
+        val parsed = EventUtility.toEvent(event)
+        if (parsed == null) {
+            // Don't silently drop a malformed event behind result.success — the Dart caller
+            // would never learn the track was a no-op. Surface it as an error instead.
+            result.error("INVALID_EVENT", "Could not parse event payload into a tracked Event", null)
+            return
+        }
+        SFMCSdk.track(parsed)
         result.success(null)
     }
 
     private fun handleSendImmediate(call: MethodCall, result: MethodChannel.Result) {
         val event = requireArg<Map<String, Any>>(call, "event", result) ?: return
-        EventUtility.toEvent(event)?.let { SFMCSdk.sendImmediate(it) }
+        val parsed = EventUtility.toEvent(event)
+        if (parsed == null) {
+            result.error("INVALID_EVENT", "Could not parse event payload into a tracked Event", null)
+            return
+        }
+        SFMCSdk.sendImmediate(parsed)
         result.success(null)
     }
 

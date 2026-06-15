@@ -71,10 +71,15 @@ class SfmcPushPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleRequestSdk(result: MethodChannel.Result) {
         PushFeature.requestSdk(WhenReadyListener { push ->
-            if (!tokenListenerRegistered) {
-                tokenListenerRegistered = true
-                push.getPushMessageManager().registerTokenRefreshListener { token ->
-                    tokenStreamHandler.send(token)
+            // requestSdk callbacks may fire on concurrent threads, so the check-then-set must be
+            // atomic. A bare @Volatile flag isn't enough: two callers could both read false and
+            // register the token listener twice, producing duplicate token emissions.
+            synchronized(this) {
+                if (!tokenListenerRegistered) {
+                    tokenListenerRegistered = true
+                    push.getPushMessageManager().registerTokenRefreshListener { token ->
+                        tokenStreamHandler.send(token)
+                    }
                 }
             }
             mainHandler.post { result.success(null) }

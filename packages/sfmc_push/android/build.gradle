@@ -43,7 +43,5 @@ android {
 }
 
 dependencies {
-    implementation platform("com.google.firebase:firebase-bom:33.0.0")
-    implementation "com.google.firebase:firebase-messaging"
     implementation "com.salesforce.marketingcloud:pushfeaturemodule:2.0.0"
 }
