@@ -89,9 +89,9 @@ class _RegistrationTabState extends State<RegistrationTab> {
     final name = _partyNameController.text.trim();
     final number = _partyNumberController.text.trim();
     final type = _partyTypeController.text.trim();
-    if (name.isNotEmpty) await SFMCSdkModule.setPartyIdentificationName(name);
-    if (number.isNotEmpty) await SFMCSdkModule.setPartyIdentificationNumber(number);
-    if (type.isNotEmpty) await SFMCSdkModule.setPartyIdentificationType(type);
+    await SFMCSdkModule.setPartyIdentificationName(name);
+    await SFMCSdkModule.setPartyIdentificationNumber(number);
+    await SFMCSdkModule.setPartyIdentificationType(type);
     _partyNameController.clear();
     _partyNumberController.clear();
     _partyTypeController.clear();
