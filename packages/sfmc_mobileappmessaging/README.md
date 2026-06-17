@@ -65,7 +65,7 @@ await MobileAppMessaging.unsetRegistrationCallback();
 
 ## Notes
 
-Installing this package auto-resolves the shared `sfmc_core`, `sfmc_push`, and `sfmc_iam` packages.
+Installing this package auto-resolves the shared `sfmc_core` foundation package. `sfmc_push` and `sfmc_iam` are independent, opt-in feature packages — add them explicitly with `flutter pub add sfmc_push` / `flutter pub add sfmc_iam` if you need push or in-app messaging.
 
 ## Versions
 

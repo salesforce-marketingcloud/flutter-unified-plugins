@@ -211,8 +211,11 @@ class SFMCSdkModule {
     await _channel.invokeMethod('setLogging', {'level': level.name.toUpperCase()});
   }
 
-  /// Returns the current SDK state as a JSON-compatible structure. This content
-  /// can help diagnose most issues within the SDK.
+  /// Returns the current SDK state for diagnostics. This is normally a
+  /// `Map<dynamic, dynamic>` of the SDK's JSON state, but the native SDK can
+  /// emit non-strict JSON that fails to parse, in which case the raw JSON
+  /// `String` is returned instead. Callers should handle both (see the example
+  /// app's Debug tab). Mirrors the React Native unified plugin's contract.
   ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sfmcsdk/com.salesforce.marketingcloud.sfmcsdk/-s-f-m-c-sdk/get-sdk-state.html)
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/SFMCSdk/11.0/Classes/SFMCSdk.html#/c:@M@SFMCSDK@objc(cs)SFMCSdk(cm)state).

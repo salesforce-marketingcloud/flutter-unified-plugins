@@ -32,12 +32,17 @@ class _DebugTabState extends State<DebugTab> {
     });
     try {
       final state = await SFMCSdkModule.getSdkState();
+      // getSdkState() returns a Map on most platforms, but iOS may return the raw
+      // JSON string when the native SDK emits non-strict JSON. Handle both.
       String formatted;
-      try {
-        final parsed = state is String ? jsonDecode(state) : state;
-        formatted = const JsonEncoder.withIndent('  ').convert(parsed);
-      } catch (_) {
-        formatted = state?.toString() ?? 'null';
+      if (state is String) {
+        formatted = state;
+      } else {
+        try {
+          formatted = const JsonEncoder.withIndent('  ').convert(state);
+        } catch (_) {
+          formatted = state?.toString() ?? 'null';
+        }
       }
       setState(() {
         _sdkState = formatted;

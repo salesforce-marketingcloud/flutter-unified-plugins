@@ -64,10 +64,10 @@ await MarketingCloudSdk.unsetRegistrationCallback();
 |--------|--------|-------------|
 | `requestSdk()` | `Future<void>` | Initialize the MarketingCloudSdk module |
 | `refreshInbox()` | `Future<bool>` | Trigger server inbox refresh |
-| `getAllMessages()` | `Future<List<dynamic>>` | Get all inbox messages |
-| `getUnreadMessages()` | `Future<List<dynamic>>` | Get unread messages |
-| `getReadMessages()` | `Future<List<dynamic>>` | Get read messages |
-| `getDeletedMessages()` | `Future<List<dynamic>>` | Get deleted messages |
+| `getAllMessages()` | `Future<List<InboxMessage>>` | Get all inbox messages |
+| `getUnreadMessages()` | `Future<List<InboxMessage>>` | Get unread messages |
+| `getReadMessages()` | `Future<List<InboxMessage>>` | Get read messages |
+| `getDeletedMessages()` | `Future<List<InboxMessage>>` | Get deleted messages |
 | `getMessageCount()` | `Future<int?>` | Total message count |
 | `getUnreadMessageCount()` | `Future<int?>` | Unread message count |
 | `getReadMessageCount()` | `Future<int?>` | Read message count |
@@ -106,7 +106,7 @@ await MarketingCloudSdk.unsetRegistrationCallback();
 
 ## Notes
 
-Installing this package auto-resolves the shared `sfmc_core`, `sfmc_push`, and `sfmc_iam` packages — install once, get all of them.
+Installing this package auto-resolves the shared `sfmc_core` foundation package. `sfmc_push` and `sfmc_iam` are independent, opt-in feature packages — add them explicitly with `flutter pub add sfmc_push` / `flutter pub add sfmc_iam` if you need push or in-app messaging.
 
 ## Versions
 

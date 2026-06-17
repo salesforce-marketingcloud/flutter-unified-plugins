@@ -216,20 +216,28 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
             result(false)
             return
         }
+        // Claim the slot synchronously (this handler runs on the main thread, as does the
+        // deferred completion below). If we waited to assign refreshResult inside the async
+        // requestSdk callback, a second call arriving in the meantime would pass the guard
+        // and overwrite this caller's result — orphaning its Future. Reserving it now means
+        // the second call is rejected with `false` by the guard above.
+        refreshResult = result
         MarketingCloudSdk.requestSdk { [weak self] sdk in
             let success = sdk?.refreshMessages() ?? false
-            if success {
-                DispatchQueue.main.async {
-                    self?.refreshResult = result
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                if success {
                     NotificationCenter.default.addObserver(
-                        self as Any,
-                        selector: #selector(self?.onInboxRefresh(_:)),
+                        self,
+                        selector: #selector(self.onInboxRefresh(_:)),
                         name: NSNotification.Name("SFMCInboxMessagesRefreshCompleteNotification"),
                         object: nil
                     )
+                } else {
+                    // Native refresh kick-off failed: release the slot and complete this call.
+                    self.refreshResult = nil
+                    result(false)
                 }
-            } else {
-                DispatchQueue.main.async { result(false) }
             }
         }
     }
@@ -443,29 +451,65 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     private func handleSetRegistrationCallback(_ result: @escaping FlutterResult) {
         MarketingCloudSdk.requestSdk { [weak self] sdk in
             sdk?.setRegistrationCallback { registration in
-                let payload = self?.sanitizeForChannel(registration)
+                let payload = self?.normalizeRegistration(registration) ?? [:]
                 DispatchQueue.main.async { self?.eventSink?(payload) }
             }
             DispatchQueue.main.async { result(nil) }
         }
     }
 
-    private func sanitizeForChannel(_ obj: Any?) -> [String: Any] {
-        guard let dict = obj as? [AnyHashable: Any] else { return [:] }
-        var result: [String: Any] = [:]
-        for (key, value) in dict {
-            guard let k = key as? String else { continue }
-            if let nested = value as? [AnyHashable: Any] {
-                result[k] = sanitizeForChannel(nested)
-            } else if let array = value as? [Any] {
-                result[k] = array.map { item in
-                    (item as? [AnyHashable: Any]).map { sanitizeForChannel($0) } ?? item
+    /// Maps the iOS SDK's registration dictionary onto the exact shape Android emits
+    /// (`deviceId`, `systemToken`, `contactKey`, `pushEnabled`, `tags`, `attributes`) so
+    /// Dart listeners on `registrationEvents` receive an identical map on both platforms.
+    /// The native dictionary's keys are not public API and have varied in case/spelling
+    /// across SDK versions, so we match them case-insensitively and normalize value types.
+    /// All six keys are always present (NSNull when the SDK provides no value), mirroring
+    /// Android's explicit `mapOf`.
+    private func normalizeRegistration(_ obj: Any?) -> [String: Any] {
+        let raw = (obj as? [AnyHashable: Any]) ?? [:]
+
+        func rawValue(_ candidates: [String]) -> Any? {
+            for (key, value) in raw {
+                guard let k = key as? String else { continue }
+                if candidates.contains(where: { $0.caseInsensitiveCompare(k) == .orderedSame }) {
+                    return value is NSNull ? nil : value
                 }
-            } else {
-                result[k] = value
+            }
+            return nil
+        }
+
+        func string(_ candidates: [String]) -> Any {
+            return (rawValue(candidates) as? String) ?? NSNull()
+        }
+
+        // Tags may arrive as an NSSet or NSArray depending on SDK version.
+        let tags: [String]
+        let rawTags = rawValue(["tags"])
+        if let set = rawTags as? Set<AnyHashable> {
+            tags = set.compactMap { $0 as? String }
+        } else if let array = rawTags as? [Any] {
+            tags = array.compactMap { $0 as? String }
+        } else {
+            tags = []
+        }
+
+        var attributes: [String: Any] = [:]
+        if let attrs = rawValue(["attributes"]) as? [AnyHashable: Any] {
+            for (k, v) in attrs where !(v is NSNull) {
+                if let ks = k as? String { attributes[ks] = v }
             }
         }
-        return result
+
+        let pushEnabled = (rawValue(["push_Enabled"]) as? NSNumber)?.boolValue ?? false
+
+        return [
+            "deviceId": string(["deviceId", "deviceID"]),
+            "systemToken": string(["systemToken", "device_Token"]),
+            "contactKey": string(["contactKey", "subscriberKey"]),
+            "pushEnabled": pushEnabled,
+            "tags": tags,
+            "attributes": attributes,
+        ]
     }
 
     // MARK: - Inbox Response Listener

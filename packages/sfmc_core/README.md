@@ -77,8 +77,8 @@ await SFMCSdkModule.track(
 | `track(SFMCEvent)` | `Future<void>` | Track a structured event |
 | `sendImmediate(SFMCEvent)` | `Future<void>` | Send event immediately (bypasses batching) |
 | `flush()` | `Future<void>` | Flush pending analytics (60s throttle) |
-| `setLogging(level)` | `Future<void>` | Set log level: `'DEBUG'`, `'WARN'`, `'ERROR'`, `'NONE'` |
-| `getSdkState()` | `Future<dynamic>` | Get full SDK state as JSON object |
+| `setLogging(LogLevel)` | `Future<void>` | Set log level: `LogLevel.debug`, `LogLevel.warn`, `LogLevel.error`, `LogLevel.none` |
+| `getSdkState()` | `Future<dynamic>` | Get full SDK state (a `Map`, or raw JSON `String` if the SDK emits non-strict JSON) |
 
 ## Notes
 

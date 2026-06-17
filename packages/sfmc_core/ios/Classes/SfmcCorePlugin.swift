@@ -98,7 +98,10 @@ public class SfmcCorePlugin: NSObject, FlutterPlugin {
     }
 
     private func handleGetAttributes(_ result: @escaping FlutterResult) {
-        result(SFMCSdk.identity.get()?.attributes ?? [:])
+        // Return nil (→ Dart null) when identity is unavailable, matching the other
+        // getters and the nullable Dart contract (Future<Map<String, String>?>). Coalescing
+        // to [:] would mask an SDK-not-initialized state as "no attributes."
+        result(SFMCSdk.identity.get()?.attributes)
     }
 
     private func handleClearAllAttributes(_ result: @escaping FlutterResult) {
@@ -124,7 +127,16 @@ public class SfmcCorePlugin: NSObject, FlutterPlugin {
     }
 
     private func handleGetSdkState(_ result: @escaping FlutterResult) {
-        result(SFMCSdk.state())
+        // SFMCSdk.state() returns an NSString of JSON. Parse it into a dictionary so the
+        // result matches Android (which returns its JSONObject as a Map). The native SDK
+        // can emit non-strict JSON (e.g. nested diagnostic blobs with unescaped control
+        // characters/quotes in the "details" value) that Foundation's parser rejects; in
+        // that case fall back to the raw string rather than returning nothing, mirroring
+        // the React Native unified plugin's `resolve(parsed ?: stateJson)` behavior.
+        let json = SFMCSdk.state()
+        let data = json.data(using: .utf8)
+        let parsed = data.flatMap { try? JSONSerialization.jsonObject(with: $0) }
+        result(parsed ?? json)
     }
 
     private func handleSetProfileId(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -209,9 +221,13 @@ public class SfmcCorePlugin: NSObject, FlutterPlugin {
             result(FlutterError(code: "INVALID_ARGS", message: "event required", details: nil))
             return
         }
-        if let sdkEvent = EventUtility.eventFromDictionary(event) as? Event {
-            SFMCSdk.track(event: sdkEvent)
+        guard let sdkEvent = EventUtility.eventFromDictionary(event) as? Event else {
+            // Don't silently drop a malformed event behind result(nil) — the Dart caller
+            // would never learn the track was a no-op. Surface it as an error instead.
+            result(FlutterError(code: "INVALID_EVENT", message: "Could not parse event payload into a tracked Event", details: nil))
+            return
         }
+        SFMCSdk.track(event: sdkEvent)
         result(nil)
     }
 
@@ -221,9 +237,11 @@ public class SfmcCorePlugin: NSObject, FlutterPlugin {
             result(FlutterError(code: "INVALID_ARGS", message: "event required", details: nil))
             return
         }
-        if let sdkEvent = EventUtility.eventFromDictionary(event) as? Event {
-            SFMCSdk.sendImmediate(event: sdkEvent)
+        guard let sdkEvent = EventUtility.eventFromDictionary(event) as? Event else {
+            result(FlutterError(code: "INVALID_EVENT", message: "Could not parse event payload into a tracked Event", details: nil))
+            return
         }
+        SFMCSdk.sendImmediate(event: sdkEvent)
         result(nil)
     }
 
@@ -246,4 +264,5 @@ public class SfmcCorePlugin: NSObject, FlutterPlugin {
         SFMCSdk.setLogger(logLevel: logLevel)
         result(nil)
     }
+
 }
