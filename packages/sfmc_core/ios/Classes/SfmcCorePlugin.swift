@@ -253,14 +253,25 @@ public class SfmcCorePlugin: NSObject, FlutterPlugin {
             result(FlutterError(code: "INVALID_ARGS", message: "level required", details: nil))
             return
         }
-        let logLevel: LogLevel
+        let requested: LogLevel
         switch level.uppercased() {
-        case "DEBUG": logLevel = .debug
-        case "WARN": logLevel = .warn
-        case "ERROR": logLevel = .error
-        case "NONE": logLevel = .none
-        default: logLevel = .warn
+        case "DEBUG": requested = .debug
+        case "WARN": requested = .warn
+        case "ERROR": requested = .error
+        case "NONE": requested = .none
+        default: requested = .warn
         }
+        // DEBUG-level SDK logging can emit access tokens, device identifiers, and
+        // request/response bodies to the device console, which is readable via Xcode or
+        // Console.app. Only honor DEBUG in non-release (DEBUG) builds; in release cap it to
+        // WARN so production apps can't be coerced into leaking secrets. This mirrors the
+        // Android guardrail, which downgrades DEBUG to WARN on non-debuggable host builds.
+        let logLevel: LogLevel
+        #if DEBUG
+        logLevel = requested
+        #else
+        logLevel = requested == .debug ? .warn : requested
+        #endif
         SFMCSdk.setLogger(logLevel: logLevel)
         result(nil)
     }
