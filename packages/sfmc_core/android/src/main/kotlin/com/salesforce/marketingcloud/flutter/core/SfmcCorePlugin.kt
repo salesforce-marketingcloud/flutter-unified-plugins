@@ -28,6 +28,8 @@
  */
 package com.salesforce.marketingcloud.flutter.core
 
+import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.os.Handler
 import android.os.Looper
 import com.salesforce.marketingcloud.sfmcsdk.SFMCSdk
@@ -41,14 +43,27 @@ import io.flutter.plugin.common.MethodChannel
 class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private lateinit var channel: MethodChannel
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var appContext: Context? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        appContext = binding.applicationContext
         channel = MethodChannel(binding.binaryMessenger, "sfmc/sfmc_core")
         channel.setMethodCallHandler(this)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
+        appContext = null
+    }
+
+    /**
+     * Whether the *host app* is a debuggable (non-release) build. We check the host's
+     * `FLAG_DEBUGGABLE` rather than this library's `BuildConfig.DEBUG`, because an AAR's
+     * BuildConfig reflects the library build variant, not the consuming app's.
+     */
+    private fun isDebuggableBuild(): Boolean {
+        val flags = appContext?.applicationInfo?.flags ?: return false
+        return (flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -222,12 +237,21 @@ class SfmcCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleSetLogging(call: MethodCall, result: MethodChannel.Result) {
         val level = requireArg<String>(call, "level", result) ?: return
-        val logLevel = when (level.uppercase()) {
+        val requested = when (level.uppercase()) {
             "DEBUG" -> LogLevel.DEBUG
             "WARN" -> LogLevel.WARN
             "ERROR" -> LogLevel.ERROR
             "NONE" -> LogLevel.NONE
             else -> LogLevel.WARN
+        }
+        // DEBUG-level SDK logging can emit access tokens, device identifiers, and
+        // request/response bodies to logcat, which is readable via ADB or by apps with
+        // READ_LOGS. Only honor DEBUG on debuggable (non-release) host builds; in release
+        // cap it to WARN so production apps can't be coerced into leaking secrets.
+        val logLevel = if (requested == LogLevel.DEBUG && !isDebuggableBuild()) {
+            LogLevel.WARN
+        } else {
+            requested
         }
         SFMCSdk.setLogging(logLevel, if (logLevel == LogLevel.NONE) null else AndroidLogger())
         result.success(null)

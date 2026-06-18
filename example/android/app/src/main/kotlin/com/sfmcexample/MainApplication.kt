@@ -6,9 +6,10 @@ import android.app.NotificationManager as AndroidNotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.util.Log
+import androidx.core.net.toUri
+import java.util.Random
 import com.salesforce.marketingcloud.MarketingCloudConfig
 import com.salesforce.marketingcloud.UrlHandler
 import com.salesforce.marketingcloud.mobileappmessaging.MobileAppMessagingConfig
@@ -177,32 +178,60 @@ class MainApplication : Application() {
     // to that target; returning null lets the SDK silently drop the action.
     // urlSource is one of UrlHandler.ACTION / DEEPLINK / CLOUD_PAGE / URL / APP_OPEN.
     object SfmcUrlHandler : UrlHandler {
+
+        // URLs that open externally (URL / CLOUD_PAGE / ACTION) come straight from the push
+        // payload, so restrict them to web schemes. Without this an attacker-crafted payload
+        // carrying javascript:, file:, content: or intent: could be dispatched via ACTION_VIEW.
+        private val allowedExternalSchemes = setOf("http", "https")
+
         override fun handleUrl(context: Context, url: String, urlSource: String): PendingIntent? {
             Log.i("SFMCExample", "SfmcUrlHandler: handleUrl: url: $url, urlSource: $urlSource")
-            val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return null
-            val intent = when (urlSource) {
-                UrlHandler.DEEPLINK -> Intent(Intent.ACTION_VIEW, uri).apply {
-                    setPackage(context.packageName)
+            val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+            return when (urlSource) {
+                UrlHandler.DEEPLINK ->
+                    PendingIntent.getActivity(
+                        context,
+                        Random().nextInt(),
+                        if (intent.resolveActivity(context.packageManager) != null) intent
+                        else context.packageManager.getLaunchIntentForPackage(context.packageName),
+                        provideIntentFlags()
+                    )
+
+                in listOf(UrlHandler.URL, UrlHandler.CLOUD_PAGE, UrlHandler.ACTION) -> {
+                    if (intent.data?.scheme?.lowercase() !in allowedExternalSchemes) {
+                        Log.w("SFMCExample", "Blocked URL with disallowed scheme: ${intent.data?.scheme}")
+                        return null
+                    }
+                    PendingIntent.getActivity(
+                        context,
+                        Random().nextInt(),
+                        intent,
+                        provideIntentFlags()
+                    )
                 }
-                UrlHandler.URL, UrlHandler.CLOUD_PAGE -> Intent(Intent.ACTION_VIEW, uri)
-                else -> Intent(Intent.ACTION_VIEW, uri)
+
+                UrlHandler.APP_OPEN ->
+                    PendingIntent.getActivity(
+                        context,
+                        Random().nextInt(),
+                        context.packageManager.getLaunchIntentForPackage(context.packageName),
+                        provideIntentFlags()
+                    )
+
+                else -> null // No intent
             }
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            // ACTION_VIEW with a URL is an implicit intent. Targeting Android 14+ disallows
-            // FLAG_MUTABLE on PendingIntents that wrap implicit intents, so this MUST be
-            // FLAG_IMMUTABLE. redirectIntentForAnalytics wraps this PendingIntent rather
-            // than mutating its inner Intent, so immutable is correct.
+        }
+
+        // ACTION_VIEW with a URL is an implicit intent. Targeting Android 14+ disallows
+        // FLAG_MUTABLE on PendingIntents that wrap implicit intents, so this MUST be
+        // FLAG_IMMUTABLE on S+.
+        private fun provideIntentFlags(): Int {
             val mutability = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 PendingIntent.FLAG_IMMUTABLE
             } else {
                 0
             }
-            return PendingIntent.getActivity(
-                context,
-                url.hashCode(),
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or mutability,
-            )
+            return PendingIntent.FLAG_UPDATE_CURRENT or mutability
         }
     }
 
