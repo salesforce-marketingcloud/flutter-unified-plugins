@@ -16,7 +16,7 @@ Historically, integrating Marketing Cloud features into a Flutter app required a
 | [`sfmc_marketingcloudsdk`](./packages/sfmc_marketingcloudsdk) | MarketingCloud Engagement: inbox, tags, attributes, analytics, registration |
 | [`sfmc_mobileappmessaging`](./packages/sfmc_mobileappmessaging) | MobileAppMessaging: analytics, registration |
 
-`sfmc_marketingcloudsdk` and `sfmc_mobileappmessaging` are **product** packages — they transitively depend on `sfmc_core`, `sfmc_push`, and `sfmc_iam`. Add a single product package and all shared modules resolve automatically.
+`sfmc_marketingcloudsdk` and `sfmc_mobileappmessaging` are **product** packages — each transitively depends on `sfmc_core`, so adding a product package resolves the foundation module automatically. `sfmc_push` and `sfmc_iam` are independent, opt-in feature packages: add them explicitly to your `pubspec.yaml` if you need push or in-app messaging.
 
 ## Architecture
 
@@ -31,8 +31,8 @@ packages/
 ├── sfmc_core/                        # foundation: identity, events, logging
 ├── sfmc_push/                        # push tokens & enable/disable
 ├── sfmc_iam/                         # in-app messaging
-├── sfmc_marketingcloudsdk/           # product: engagement (depends on core, push, iam)
-└── sfmc_mobileappmessaging/          # product: MAM (depends on core, push, iam)
+├── sfmc_marketingcloudsdk/           # product: engagement (depends on core)
+└── sfmc_mobileappmessaging/          # product: MAM (depends on core)
 example/                              # Flutter demo app (Android + iOS)
 ```
 
@@ -42,9 +42,13 @@ example/                              # Flutter demo app (Android + iOS)
 flutter pub add sfmc_marketingcloudsdk
 # or
 flutter pub add sfmc_mobileappmessaging
+
+# add the optional feature packages you need
+flutter pub add sfmc_push
+flutter pub add sfmc_iam
 ```
 
-> Installing a product package (`sfmc_marketingcloudsdk` or `sfmc_mobileappmessaging`) auto-resolves `sfmc_core`, `sfmc_push`, and `sfmc_iam`.
+> Installing a product package (`sfmc_marketingcloudsdk` or `sfmc_mobileappmessaging`) auto-resolves `sfmc_core`. `sfmc_push` and `sfmc_iam` are opt-in — add them explicitly if you need push or in-app messaging.
 
 ### Android Setup
 
@@ -109,7 +113,7 @@ await SFMCSdkModule.track(
 await MarketingCloudSdk.requestSdk();
 final unread = await MarketingCloudSdk.getUnreadMessages();
 if (unread.isNotEmpty) {
-  await MarketingCloudSdk.markMessageRead(unread[0]['id']);
+  await MarketingCloudSdk.markMessageRead(unread[0].id!);
 }
 ```
 
