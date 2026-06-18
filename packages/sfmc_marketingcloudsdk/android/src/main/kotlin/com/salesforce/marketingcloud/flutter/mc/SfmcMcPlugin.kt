@@ -46,12 +46,30 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private val registrationStreamHandler = RegistrationStreamHandler(mainHandler)
     @Volatile private var registrationListener: RegistrationManager.RegistrationEventListener? = null
     @Volatile private var inboxResponseListener: com.salesforce.marketingcloud.messages.inbox.InboxMessageManager.InboxResponseListener? = null
+    @Volatile private var flutterTagAdded = false
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel = MethodChannel(binding.binaryMessenger, "sfmc/marketingcloudsdk")
         channel.setMethodCallHandler(this)
         eventChannel = EventChannel(binding.binaryMessenger, "sfmc/mc_events")
         eventChannel.setStreamHandler(registrationStreamHandler)
+        addFlutterTag()
+    }
+
+    /**
+     * Tags this device as a Flutter integration exactly once. requestSdk callbacks can fire
+     * on concurrent threads, so the check-then-set is synchronized to avoid two callers both
+     * issuing an edit().commit() and causing repeated registration churn.
+     */
+    private fun addFlutterTag() {
+        MarketingCloudSdk.requestSdk { sdk ->
+            synchronized(this) {
+                if (!flutterTagAdded) {
+                    flutterTagAdded = true
+                    sdk.getRegistrationManager().edit().addTag("Flutter").commit()
+                }
+            }
+        }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -140,8 +158,7 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     // region SDK Init
 
     private fun handleRequestSdk(result: MethodChannel.Result) {
-        MarketingCloudSdk.requestSdk { sdk ->
-            sdk.getRegistrationManager().edit().addTag("Flutter").commit()
+        MarketingCloudSdk.requestSdk {
             mainHandler.post { result.success(null) }
         }
     }
