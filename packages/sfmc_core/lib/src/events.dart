@@ -163,6 +163,8 @@ class SystemEvent extends SFMCEvent {
 }
 
 /// A cart event with subtype: 'add', 'remove', or 'replace'.
+@Deprecated(
+    'Use CustomEvent instead with an appropriate event name and attributes.')
 class CartEvent extends SFMCEvent {
   @override
   String get objType => 'CartEvent';
@@ -191,6 +193,8 @@ class CartEvent extends SFMCEvent {
 
 /// An order event with subtype: 'purchase', 'preorder', 'cancel', 'ship',
 /// 'deliver', 'return', or 'exchange'.
+@Deprecated(
+    'Use CustomEvent instead with an appropriate event name and attributes.')
 class OrderEvent extends SFMCEvent {
   @override
   String get objType => 'OrderEvent';
@@ -217,6 +221,8 @@ class OrderEvent extends SFMCEvent {
 
 /// A catalog object event with subtype: 'comment', 'view', 'quickView',
 /// 'viewDetail', 'favorite', 'share', or 'review'.
+@Deprecated(
+    'Use CustomEvent instead with an appropriate event name and attributes.')
 class CatalogObjectEvent extends SFMCEvent {
   @override
   String get objType => 'CatalogEvent';

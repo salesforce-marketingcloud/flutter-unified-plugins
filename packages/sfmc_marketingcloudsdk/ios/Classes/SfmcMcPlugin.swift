@@ -50,8 +50,22 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         )
         let instance = SfmcMcPlugin()
         instance.channel = channel
+        instance.registerInboxRefreshObserver()
         registrar.addMethodCallDelegate(instance, channel: channel)
         eventChannel.setStreamHandler(instance)
+    }
+
+    /// Registers the inbox-refresh observer for the lifetime of the plugin instance.
+    /// Listening permanently (rather than per-refresh) closes the race where the SDK
+    /// could post `SFMCInboxMessagesRefreshCompleteNotification` before a per-call
+    /// observer was added. The observer is torn down in `deinit`.
+    private func registerInboxRefreshObserver() {
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(onInboxRefresh(_:)),
+            name: NSNotification.Name("SFMCInboxMessagesRefreshCompleteNotification"),
+            object: nil
+        )
     }
 
     public func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
@@ -226,15 +240,9 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
             let success = sdk?.refreshMessages() ?? false
             DispatchQueue.main.async {
                 guard let self = self else { return }
-                if success {
-                    NotificationCenter.default.addObserver(
-                        self,
-                        selector: #selector(self.onInboxRefresh(_:)),
-                        name: NSNotification.Name("SFMCInboxMessagesRefreshCompleteNotification"),
-                        object: nil
-                    )
-                } else {
+                if !success {
                     // Native refresh kick-off failed: release the slot and complete this call.
+                    // On success we simply wait for the lifetime observer to fire onInboxRefresh.
                     self.refreshResult = nil
                     result(false)
                 }
@@ -451,65 +459,29 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     private func handleSetRegistrationCallback(_ result: @escaping FlutterResult) {
         MarketingCloudSdk.requestSdk { [weak self] sdk in
             sdk?.setRegistrationCallback { registration in
-                let payload = self?.normalizeRegistration(registration) ?? [:]
+                let payload = self?.sanitizeForChannel(registration)
                 DispatchQueue.main.async { self?.eventSink?(payload) }
             }
             DispatchQueue.main.async { result(nil) }
         }
     }
 
-    /// Maps the iOS SDK's registration dictionary onto the exact shape Android emits
-    /// (`deviceId`, `systemToken`, `contactKey`, `pushEnabled`, `tags`, `attributes`) so
-    /// Dart listeners on `registrationEvents` receive an identical map on both platforms.
-    /// The native dictionary's keys are not public API and have varied in case/spelling
-    /// across SDK versions, so we match them case-insensitively and normalize value types.
-    /// All six keys are always present (NSNull when the SDK provides no value), mirroring
-    /// Android's explicit `mapOf`.
-    private func normalizeRegistration(_ obj: Any?) -> [String: Any] {
-        let raw = (obj as? [AnyHashable: Any]) ?? [:]
-
-        func rawValue(_ candidates: [String]) -> Any? {
-            for (key, value) in raw {
-                guard let k = key as? String else { continue }
-                if candidates.contains(where: { $0.caseInsensitiveCompare(k) == .orderedSame }) {
-                    return value is NSNull ? nil : value
+    private func sanitizeForChannel(_ obj: Any?) -> [String: Any] {
+        guard let dict = obj as? [AnyHashable: Any] else { return [:] }
+        var result: [String: Any] = [:]
+        for (key, value) in dict {
+            guard let k = key as? String else { continue }
+            if let nested = value as? [AnyHashable: Any] {
+                result[k] = sanitizeForChannel(nested)
+            } else if let array = value as? [Any] {
+                result[k] = array.map { item in
+                    (item as? [AnyHashable: Any]).map { sanitizeForChannel($0) } ?? item
                 }
-            }
-            return nil
-        }
-
-        func string(_ candidates: [String]) -> Any {
-            return (rawValue(candidates) as? String) ?? NSNull()
-        }
-
-        // Tags may arrive as an NSSet or NSArray depending on SDK version.
-        let tags: [String]
-        let rawTags = rawValue(["tags"])
-        if let set = rawTags as? Set<AnyHashable> {
-            tags = set.compactMap { $0 as? String }
-        } else if let array = rawTags as? [Any] {
-            tags = array.compactMap { $0 as? String }
-        } else {
-            tags = []
-        }
-
-        var attributes: [String: Any] = [:]
-        if let attrs = rawValue(["attributes"]) as? [AnyHashable: Any] {
-            for (k, v) in attrs where !(v is NSNull) {
-                if let ks = k as? String { attributes[ks] = v }
+            } else {
+                result[k] = value
             }
         }
-
-        let pushEnabled = (rawValue(["push_Enabled"]) as? NSNumber)?.boolValue ?? false
-
-        return [
-            "deviceId": string(["deviceId", "deviceID"]),
-            "systemToken": string(["systemToken", "device_Token"]),
-            "contactKey": string(["contactKey", "subscriberKey"]),
-            "pushEnabled": pushEnabled,
-            "tags": tags,
-            "attributes": attributes,
-        ]
+        return result
     }
 
     // MARK: - Inbox Response Listener
@@ -546,13 +518,15 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     // MARK: - Notification Handlers
 
     @objc private func onInboxRefresh(_ notification: Notification) {
-        NotificationCenter.default.removeObserver(
-            self,
-            name: NSNotification.Name("SFMCInboxMessagesRefreshCompleteNotification"),
-            object: nil
-        )
-        refreshResult?(true)
-        refreshResult = nil
+        // Fired for the lifetime of the instance and on whatever thread the SDK posts on,
+        // so hop to main (where refreshResult is otherwise only touched) and resolve any
+        // pending refresh. The nil-check makes stray completions (e.g. SDK auto-refresh
+        // with no Flutter call pending) harmless.
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.refreshResult?(true)
+            self.refreshResult = nil
+        }
     }
 
     @objc private func onInboxResponse(_ notification: Notification) {

@@ -249,6 +249,7 @@ class MarketingCloudSdk {
   ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.registration/-registration-manager/get-attributes.html)
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)attributes).
+  @Deprecated('Use SFMCSdkModule.getAttributes from sfmc_core instead.')
   static Future<Map<String, String>?> getAttributes() async {
     final result = await _channel.invokeMethod('getAttributes');
     if (result == null) return null;
@@ -269,6 +270,7 @@ class MarketingCloudSdk {
   ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.registration/-registration-manager/get-contact-key.html)
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)contactKey).
+  @Deprecated('Use SFMCSdkModule.getProfileId from sfmc_core instead.')
   static Future<String?> getContactKey() async {
     return await _channel.invokeMethod<String>('getContactKey');
   }
