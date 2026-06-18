@@ -88,7 +88,7 @@ await SFMCSdkModule.track(
 
 - Flutter: >=3.3.0
 - Dart SDK: >=3.0.6 <4.0.0
-- Android: sfmcsdk 3.1.0
+- Android: sfmcsdk 3.1.+
 - iOS: MarketingCloud-SFMCSdk ~> 4.0.0
 
 ## License

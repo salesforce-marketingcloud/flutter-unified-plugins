@@ -112,7 +112,7 @@ Installing this package auto-resolves the shared `sfmc_core` foundation package.
 
 - Flutter: >=3.3.0
 - Dart SDK: >=3.0.6 <4.0.0
-- Android: sfmcsdk 3.1.0, marketingcloudsdk 11.0.0
+- Android: sfmcsdk 3.1.+, marketingcloudsdk 11.0.+
 - iOS: MarketingCloudSDK ~> 11.0.0
 
 ## License

@@ -71,7 +71,7 @@ Installing this package auto-resolves the shared `sfmc_core` foundation package.
 
 - Flutter: >=3.3.0
 - Dart SDK: >=3.0.6 <4.0.0
-- Android: mobileappmessagingsdk 1.1.0
+- Android: mobileappmessagingsdk 1.1.+
 - iOS: SFMobileAppMessagingSDK ~> 2.0.0
 
 ## License

@@ -37,12 +37,14 @@ import java.util.TimeZone
 
 internal object InboxUtils {
 
-    private val utcDateFormat: SimpleDateFormat =
+    // SimpleDateFormat is NOT thread-safe (it keeps mutable Calendar state during format()).
+    // messagesToList() runs inside requestSdk{} callbacks on the SDK's background thread pool,
+    // so concurrent inbox calls could corrupt a shared instance. Create one per call instead.
+    fun formatDate(date: Date?): String? = date?.let {
         SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
-        }
-
-    fun formatDate(date: Date?): String? = date?.let { utcDateFormat.format(it) }
+        }.format(it)
+    }
 
     fun mediaToMap(media: InboxMessage.Media?): Map<String, Any?>? {
         if (media == null) return null

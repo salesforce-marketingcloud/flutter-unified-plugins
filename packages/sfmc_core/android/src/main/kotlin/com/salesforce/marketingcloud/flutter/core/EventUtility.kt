@@ -48,11 +48,12 @@ object EventUtility {
                 val attributes = readAnyAttributes(map, "attributes")
                 EventManager.customEvent(name, attributes)
             }
-            "ApplicationEvent" -> buildCategoryEvent(map, Event.Category.APPLICATION)
+            // ApplicationEvent, IdentityEvent and BillingEvent are SDK-internal events that the
+            // SDK emits itself — clients must not be able to track them. They are intentionally
+            // not handled here so they fall through to `else -> null` and the caller receives an
+            // INVALID_EVENT error (matching iOS, which never supported these objTypes).
             "EngagementEvent" -> buildCategoryEvent(map, Event.Category.ENGAGEMENT)
-            "IdentityEvent" -> buildCategoryEvent(map, Event.Category.IDENTITY)
             "SystemEvent" -> buildCategoryEvent(map, Event.Category.SYSTEM)
-            "BillingEvent" -> buildCategoryEvent(map, Event.Category.BILLING)
             "CustomEvent" -> buildCategoryEvent(map, Event.Category.CUSTOM)
 
             "CartEvent" -> {

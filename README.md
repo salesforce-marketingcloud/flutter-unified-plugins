@@ -126,17 +126,17 @@ See each package's README for full API documentation with links to native SDK do
 | Flutter | 3.3.0 |
 | Dart SDK | >=3.0.6 <4.0.0 |
 | iOS | 12.0+ |
-| Android | minSdk 21, compileSdk 36 |
+| Android | minSdk 26, compileSdk 36 |
 
 ## SDK Versions
 
 | Android Artifact | Version |
 |---|---|
-| sfmcsdk | 3.1.0 |
-| marketingcloudsdk | 11.0.0 |
-| pushfeaturemodule | 2.0.0 |
-| inappmessagingfeaturemodule | 1.0.0 |
-| mobileappmessagingsdk | 1.1.0 |
+| sfmcsdk | 3.1.+ |
+| marketingcloudsdk | 11.0.+ |
+| pushfeaturemodule | 2.0.+ |
+| inappmessagingfeaturemodule | 1.0.+ |
+| mobileappmessagingsdk | 1.1.+ |
 
 | iOS Pod | Version |
 |---|---|

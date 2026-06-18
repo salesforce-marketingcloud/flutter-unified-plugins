@@ -47,7 +47,7 @@ IAM lifecycle events (will show, did show, did close) are handled on the native 
 
 - Flutter: >=3.3.0
 - Dart SDK: >=3.0.6 <4.0.0
-- Android: inappmessagingfeaturemodule 1.0.0
+- Android: inappmessagingfeaturemodule 1.0.+
 - iOS: SFInAppMessagingFeatureSDK ~> 1.0.0, MarketingCloud-SFMCSdk ~> 4.0.0
 
 ## License
