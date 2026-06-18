@@ -20,7 +20,6 @@ allprojects {
         maven {
             url "https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/repository"
         }
-        mavenLocal()
     }
 }
 
