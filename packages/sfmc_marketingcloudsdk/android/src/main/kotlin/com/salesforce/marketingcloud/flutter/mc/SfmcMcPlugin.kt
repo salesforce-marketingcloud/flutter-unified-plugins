@@ -75,17 +75,19 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
         eventChannel.setStreamHandler(null)
-        registrationListener?.let { listener ->
-            MarketingCloudSdk.requestSdk { sdk ->
-                sdk.getRegistrationManager().unregisterForRegistrationEvents(listener)
+        synchronized(this) {
+            registrationListener?.let { listener ->
+                MarketingCloudSdk.requestSdk { sdk ->
+                    sdk.getRegistrationManager().unregisterForRegistrationEvents(listener)
+                }
+                registrationListener = null
             }
-            registrationListener = null
-        }
-        inboxResponseListener?.let { listener ->
-            MarketingCloudSdk.requestSdk { sdk ->
-                sdk.getInboxMessageManager().unregisterInboxResponseListener(listener)
+            inboxResponseListener?.let { listener ->
+                MarketingCloudSdk.requestSdk { sdk ->
+                    sdk.getInboxMessageManager().unregisterInboxResponseListener(listener)
+                }
+                inboxResponseListener = null
             }
-            inboxResponseListener = null
         }
     }
 
@@ -396,21 +398,26 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleSetRegistrationCallback(result: MethodChannel.Result) {
         MarketingCloudSdk.requestSdk { sdk ->
-            if (registrationListener == null) {
-                val listener = object : RegistrationManager.RegistrationEventListener {
-                    override fun onRegistrationReceived(registration: Registration) {
-                        registrationStreamHandler.send(mapOf(
-                            "deviceId" to registration.deviceId,
-                            "systemToken" to registration.systemToken,
-                            "contactKey" to registration.contactKey,
-                            "pushEnabled" to registration.pushEnabled,
-                            "tags" to registration.tags.toList(),
-                            "attributes" to registration.attributes
-                        ))
+            // requestSdk callbacks may fire on concurrent threads, so the check-then-set must be
+            // atomic. A bare @Volatile field isn't enough: two callers could both read null and
+            // register a second listener, producing duplicate registration emissions.
+            synchronized(this) {
+                if (registrationListener == null) {
+                    val listener = object : RegistrationManager.RegistrationEventListener {
+                        override fun onRegistrationReceived(registration: Registration) {
+                            registrationStreamHandler.send(mapOf(
+                                "deviceId" to registration.deviceId,
+                                "systemToken" to registration.systemToken,
+                                "contactKey" to registration.contactKey,
+                                "pushEnabled" to registration.pushEnabled,
+                                "tags" to registration.tags.toList(),
+                                "attributes" to registration.attributes
+                            ))
+                        }
                     }
+                    registrationListener = listener
+                    sdk.getRegistrationManager().registerForRegistrationEvents(listener)
                 }
-                registrationListener = listener
-                sdk.getRegistrationManager().registerForRegistrationEvents(listener)
             }
             mainHandler.post { result.success(null) }
         }
@@ -418,8 +425,10 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleUnsetRegistrationCallback(result: MethodChannel.Result) {
         MarketingCloudSdk.requestSdk { sdk ->
-            registrationListener?.let { sdk.getRegistrationManager().unregisterForRegistrationEvents(it) }
-            registrationListener = null
+            synchronized(this) {
+                registrationListener?.let { sdk.getRegistrationManager().unregisterForRegistrationEvents(it) }
+                registrationListener = null
+            }
             mainHandler.post { result.success(null) }
         }
     }
@@ -430,15 +439,19 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleRegisterInboxResponseListener(result: MethodChannel.Result) {
         MarketingCloudSdk.requestSdk { sdk ->
-            if (inboxResponseListener == null) {
-                val listener = object : com.salesforce.marketingcloud.messages.inbox.InboxMessageManager.InboxResponseListener {
-                    override fun onInboxMessagesChanged(messages: MutableList<com.salesforce.marketingcloud.messages.inbox.InboxMessage>) {
-                        val data = InboxUtils.messagesToList(messages)
-                        mainHandler.post { channel.invokeMethod("onInboxMessagesChanged", data) }
+            // See handleSetRegistrationCallback: synchronize the check-then-set so concurrent
+            // requestSdk callbacks can't register a duplicate inbox listener.
+            synchronized(this) {
+                if (inboxResponseListener == null) {
+                    val listener = object : com.salesforce.marketingcloud.messages.inbox.InboxMessageManager.InboxResponseListener {
+                        override fun onInboxMessagesChanged(messages: MutableList<com.salesforce.marketingcloud.messages.inbox.InboxMessage>) {
+                            val data = InboxUtils.messagesToList(messages)
+                            mainHandler.post { channel.invokeMethod("onInboxMessagesChanged", data) }
+                        }
                     }
+                    inboxResponseListener = listener
+                    sdk.getInboxMessageManager().registerInboxResponseListener(listener)
                 }
-                inboxResponseListener = listener
-                sdk.getInboxMessageManager().registerInboxResponseListener(listener)
             }
             mainHandler.post { result.success(null) }
         }
@@ -446,10 +459,12 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleUnregisterInboxResponseListener(result: MethodChannel.Result) {
         MarketingCloudSdk.requestSdk { sdk ->
-            inboxResponseListener?.let {
-                sdk.getInboxMessageManager().unregisterInboxResponseListener(it)
+            synchronized(this) {
+                inboxResponseListener?.let {
+                    sdk.getInboxMessageManager().unregisterInboxResponseListener(it)
+                }
+                inboxResponseListener = null
             }
-            inboxResponseListener = null
             mainHandler.post { result.success(null) }
         }
     }

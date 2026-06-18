@@ -55,11 +55,13 @@ class SfmcMamPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
         eventChannel.setStreamHandler(null)
-        registrationListener?.let { listener ->
-            MobileAppMessaging.requestSdk { mam ->
-                mam.getRegistrationManager().unregisterForRegistrationEvents(listener)
+        synchronized(this) {
+            registrationListener?.let { listener ->
+                MobileAppMessaging.requestSdk { mam ->
+                    mam.getRegistrationManager().unregisterForRegistrationEvents(listener)
+                }
+                registrationListener = null
             }
-            registrationListener = null
         }
     }
 
@@ -120,14 +122,19 @@ class SfmcMamPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleSetRegistrationCallback(result: MethodChannel.Result) {
         MobileAppMessaging.requestSdk { mam ->
-            if (registrationListener == null) {
-                val listener = object : RegistrationManager.RegistrationEventListener {
-                    override fun onRegistrationReceived(registration: JSONObject) {
-                        mamRegistrationStreamHandler.send(jsonObjectToMap(registration))
+            // requestSdk callbacks may fire on concurrent threads, so the check-then-set must be
+            // atomic. A bare @Volatile field isn't enough: two callers could both read null and
+            // register a second listener, producing duplicate registration emissions.
+            synchronized(this) {
+                if (registrationListener == null) {
+                    val listener = object : RegistrationManager.RegistrationEventListener {
+                        override fun onRegistrationReceived(registration: JSONObject) {
+                            mamRegistrationStreamHandler.send(jsonObjectToMap(registration))
+                        }
                     }
+                    registrationListener = listener
+                    mam.getRegistrationManager().registerForRegistrationEvents(listener)
                 }
-                registrationListener = listener
-                mam.getRegistrationManager().registerForRegistrationEvents(listener)
             }
             mainHandler.post { result.success(null) }
         }
@@ -163,8 +170,10 @@ class SfmcMamPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleUnsetRegistrationCallback(result: MethodChannel.Result) {
         MobileAppMessaging.requestSdk { mam ->
-            registrationListener?.let { mam.getRegistrationManager().unregisterForRegistrationEvents(it) }
-            registrationListener = null
+            synchronized(this) {
+                registrationListener?.let { mam.getRegistrationManager().unregisterForRegistrationEvents(it) }
+                registrationListener = null
+            }
             mainHandler.post { result.success(null) }
         }
     }
