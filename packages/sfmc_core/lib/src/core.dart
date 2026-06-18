@@ -217,6 +217,18 @@ class SFMCSdkModule {
   /// `String` is returned instead. Callers should handle both (see the example
   /// app's Debug tab). Mirrors the React Native unified plugin's contract.
   ///
+  /// The return type is intentionally `dynamic` to cover both shapes. Parse it
+  /// defensively, e.g.:
+  ///
+  /// ```dart
+  /// final state = await SFMCSdkModule.getSdkState();
+  /// final Map<String, dynamic> json = switch (state) {
+  ///   final Map map => Map<String, dynamic>.from(map),
+  ///   final String s => jsonDecode(s) as Map<String, dynamic>,
+  ///   _ => <String, dynamic>{},
+  /// };
+  /// ```
+  ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sfmcsdk/com.salesforce.marketingcloud.sfmcsdk/-s-f-m-c-sdk/get-sdk-state.html)
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/SFMCSdk/11.0/Classes/SFMCSdk.html#/c:@M@SFMCSDK@objc(cs)SFMCSdk(cm)state).
   static Future<dynamic> getSdkState() async {

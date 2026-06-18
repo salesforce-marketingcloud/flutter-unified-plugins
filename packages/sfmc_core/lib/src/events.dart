@@ -102,8 +102,12 @@ class Order {
       };
 }
 
-/// Base interface for all SFMC events.
-abstract class SFMCEvent {
+/// Base type for all SFMC events.
+///
+/// Sealed so the set of event types is exhaustive: every subtype is declared in
+/// this library, which lets callers `switch` over an [SFMCEvent] without a
+/// fallback case and gets a compile-time error if a new event type is added.
+sealed class SFMCEvent {
   String get objType;
   Map<String, dynamic> toMap();
 }
