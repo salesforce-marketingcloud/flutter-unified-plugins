@@ -1,0 +1,50 @@
+buildscript {
+    ext.kotlin_version = '2.2.0'
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.10.0'
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+        classpath 'com.google.gms:google-services:4.4.2'
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven {
+            url "https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/repository"
+        }
+    }
+}
+
+rootProject.buildDir = '../build'
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+subprojects {
+    project.evaluationDependsOn(':app')
+}
+
+//
+// `firebaseBomVersion` is sourced from gradle.properties so it's available
+// during settings/Flutter plugin-loader evaluation, before any build.gradle
+// script runs.
+subprojects { sub ->
+    if (sub.name.startsWith('sfmc_')) {
+        sub.afterEvaluate {
+            if (sub.configurations.findByName('implementation') != null) {
+                sub.dependencies {
+                    implementation platform("com.google.firebase:firebase-bom:${firebaseBomVersion}")
+                }
+            }
+        }
+    }
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}

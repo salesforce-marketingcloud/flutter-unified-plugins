@@ -1,0 +1,66 @@
+# Flutter example app Podfile.
+# Each SFMC package is resolved via Flutter's plugin system — bridge pods are
+# auto-discovered from each package's pubspec.yaml `flutter.plugin.platforms.ios`.
+
+source 'https://cdn.cocoapods.org/'
+
+# iOS 13.0 is the example's true floor: Flutter 3.x and url_launcher_ios both
+# require 13.0, while the SFMC plugins themselves support 12.0. Keeping the
+# example at its real minimum exercises the lowest supportable deployment target.
+platform :ios, '13.0'
+
+# CocoaPods analytics sends network stats synchronously affecting flutter build latency.
+ENV['COCOAPODS_DISABLE_STATS'] = 'true'
+
+project 'Runner', {
+  'Debug' => :debug,
+  'Profile' => :release,
+  'Release' => :release,
+}
+
+def flutter_root
+  generated_xcode_build_settings_path = File.expand_path(File.join('..', 'Flutter', 'Generated.xcconfig'), __FILE__)
+  unless File.exist?(generated_xcode_build_settings_path)
+    raise "#{generated_xcode_build_settings_path} must exist. Run `flutter pub get` first."
+  end
+  File.foreach(generated_xcode_build_settings_path) do |line|
+    matches = line.match(/FLUTTER_ROOT\=(.*)/)
+    return matches[1].strip if matches
+  end
+  raise "FLUTTER_ROOT not found in #{generated_xcode_build_settings_path}."
+end
+
+require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
+
+flutter_ios_podfile_setup
+
+target 'Runner' do
+  use_frameworks!
+  use_modular_headers!
+
+  flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+
+  # SFMC native SDKs resolve transitively from the bridge podspecs.
+  # Do NOT declare them explicitly — duplicates cause xcframework conflicts.
+end
+
+# Notification Service Extension — rich media (images, video, carousel thumbnails).
+target 'ExampleServiceExtension' do
+  use_frameworks!
+  pod 'MarketingCloud-ExtensionSDK'
+end
+
+# Notification Content Extension — carousel UI.
+target 'ExampleContentExtension' do
+  use_frameworks!
+  pod 'MarketingCloud-ExtensionSDK'
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    flutter_additional_ios_build_settings(target)
+    target.build_configurations.each do |config|
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '13.0'
+    end
+  end
+end
