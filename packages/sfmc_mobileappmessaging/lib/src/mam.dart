@@ -93,8 +93,9 @@ class MobileAppMessaging {
   /// A broadcast stream of registration events. Emits maps containing
   /// registration data whenever the registration changes.
   static Stream<Map<String, dynamic>> get registrationEvents {
-    _registrationStream ??= _eventChannel.receiveBroadcastStream().map(
-        (event) => Map<String, dynamic>.from(event as Map));
+    _registrationStream ??= _eventChannel
+        .receiveBroadcastStream()
+        .map((event) => Map<String, dynamic>.from(event as Map));
     return _registrationStream!;
   }
 }

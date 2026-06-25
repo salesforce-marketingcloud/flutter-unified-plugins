@@ -138,7 +138,8 @@ class InboxMessage {
           ? InboxMedia.fromMap(Map<String, dynamic>.from(map['media'] as Map))
           : null,
       notificationMessage: map['notificationMessage'] != null
-          ? NotificationMessage.fromMap(Map<String, dynamic>.from(map['notificationMessage'] as Map))
+          ? NotificationMessage.fromMap(
+              Map<String, dynamic>.from(map['notificationMessage'] as Map))
           : null,
     );
   }

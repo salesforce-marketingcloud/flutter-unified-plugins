@@ -35,8 +35,7 @@ import 'types.dart';
 /// Provides access to inbox messages, tags, attributes, analytics,
 /// PI analytics, logging, and registration callbacks.
 class MarketingCloudSdk {
-  static const MethodChannel _channel =
-      MethodChannel('sfmc/marketingcloudsdk');
+  static const MethodChannel _channel = MethodChannel('sfmc/marketingcloudsdk');
   static const EventChannel _eventChannel = EventChannel('sfmc/mc_events');
 
   static Stream<Map<String, dynamic>>? _registrationStream;
@@ -376,8 +375,9 @@ class MarketingCloudSdk {
   /// A broadcast stream of registration events. Emits maps containing
   /// registration data whenever the registration changes.
   static Stream<Map<String, dynamic>> get registrationEvents {
-    _registrationStream ??= _eventChannel.receiveBroadcastStream().map(
-        (event) => Map<String, dynamic>.from(event as Map));
+    _registrationStream ??= _eventChannel
+        .receiveBroadcastStream()
+        .map((event) => Map<String, dynamic>.from(event as Map));
     return _registrationStream!;
   }
 
@@ -419,8 +419,8 @@ class MarketingCloudSdk {
       final messages = raw
           .map((e) => InboxMessage.fromMap(Map<String, dynamic>.from(e as Map)))
           .toList();
-      for (final listener in List<InboxResponseListener>.from(
-          _inboxResponseListeners)) {
+      for (final listener
+          in List<InboxResponseListener>.from(_inboxResponseListeners)) {
         listener(messages);
       }
     }

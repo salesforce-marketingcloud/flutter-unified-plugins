@@ -129,8 +129,10 @@ class _AppShellState extends State<AppShell> {
             ..._warnings.map((w) => Container(
                   width: double.infinity,
                   color: Colors.orange.shade100,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Text(w, style: TextStyle(color: Colors.orange.shade900)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child:
+                      Text(w, style: TextStyle(color: Colors.orange.shade900)),
                 )),
           Expanded(child: _buildBody()),
         ],

@@ -93,8 +93,12 @@ class _HomeTabState extends State<HomeTab> {
             'Notifications are blocked. Enable them in system settings to receive push.',
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Open Settings')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Open Settings')),
           ],
         ),
       );
@@ -172,17 +176,21 @@ class _HomeTabState extends State<HomeTab> {
               children: [
                 TextField(
                   controller: nameController,
-                  decoration: const InputDecoration(labelText: 'Event Name', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(
+                      labelText: 'Event Name', border: OutlineInputBorder()),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: keyController,
-                  decoration: const InputDecoration(labelText: 'Attribute Key', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(
+                      labelText: 'Attribute Key', border: OutlineInputBorder()),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: valueController,
-                  decoration: const InputDecoration(labelText: 'Attribute Value', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(
+                      labelText: 'Attribute Value',
+                      border: OutlineInputBorder()),
                 ),
                 const SizedBox(height: 8),
                 Align(
@@ -209,7 +217,8 @@ class _HomeTabState extends State<HomeTab> {
                         title: Text('${e.key}: ${e.value}'),
                         trailing: IconButton(
                           icon: const Icon(Icons.close, size: 18),
-                          onPressed: () => setDialogState(() => attributes.remove(e.key)),
+                          onPressed: () =>
+                              setDialogState(() => attributes.remove(e.key)),
                         ),
                       )),
                 ],
@@ -223,7 +232,9 @@ class _HomeTabState extends State<HomeTab> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
             FilledButton(
               onPressed: () async {
                 final name = nameController.text.trim();
@@ -244,7 +255,10 @@ class _HomeTabState extends State<HomeTab> {
                 if (ctx.mounted) Navigator.pop(ctx);
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(sendImmediate ? 'Event sent immediately' : 'Event tracked')),
+                    SnackBar(
+                        content: Text(sendImmediate
+                            ? 'Event sent immediately'
+                            : 'Event tracked')),
                   );
                 }
               },
@@ -303,9 +317,11 @@ class _HomeTabState extends State<HomeTab> {
         _section('Device Info', [
           _copyableTile('MC Device ID', _deviceId ?? 'Loading...'),
           _copyableTile('MAM Device ID', _mamDeviceId ?? 'N/A'),
-          _copyableTile('Push Token', _pushToken != null
-              ? '${_pushToken!.substring(0, _pushToken!.length > 16 ? 16 : _pushToken!.length)}…'
-              : 'Not available',
+          _copyableTile(
+              'Push Token',
+              _pushToken != null
+                  ? '${_pushToken!.substring(0, _pushToken!.length > 16 ? 16 : _pushToken!.length)}…'
+                  : 'Not available',
               fullValue: _pushToken),
         ]),
         _section('Push Notifications', [
@@ -416,7 +432,8 @@ class _HomeTabState extends State<HomeTab> {
         !copyValue.startsWith('Not');
     return ListTile(
       title: Text(label),
-      subtitle: Text(displayValue, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle:
+          Text(displayValue, maxLines: 1, overflow: TextOverflow.ellipsis),
       onTap: canCopy ? () => _copyToClipboard(copyValue, label) : null,
       trailing: canCopy ? const Icon(Icons.copy, size: 18) : null,
     );

@@ -8,7 +8,7 @@ Pod::Spec.new do |s|
   s.description      = pubspec['description']
   s.homepage         = pubspec['homepage']
   s.license          = pubspec['license']
-  s.author           = pubspec['author']
+  s.author           = 'Salesforce Marketing Cloud'
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*'
   s.dependency 'Flutter'

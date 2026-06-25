@@ -1,7 +1,6 @@
 name: sfmc_iam
 description: Flutter bridge for SFMC In-App Messaging
 version: 1.0.0
-author: Salesforce Marketing Cloud
 license: BSD-3-Clause
 homepage: https://github.com/salesforce-marketingcloud/flutter-unified-plugins
 repository: https://github.com/salesforce-marketingcloud/flutter-unified-plugins/tree/main/packages/sfmc_iam
@@ -22,7 +21,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0
 
 flutter:
   plugin:

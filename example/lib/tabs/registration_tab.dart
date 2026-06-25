@@ -6,7 +6,8 @@ class RegistrationTab extends StatefulWidget {
   final bool coreReady;
   final bool mcReady;
 
-  const RegistrationTab({super.key, required this.coreReady, required this.mcReady});
+  const RegistrationTab(
+      {super.key, required this.coreReady, required this.mcReady});
 
   @override
   State<RegistrationTab> createState() => _RegistrationTabState();
@@ -164,35 +165,53 @@ class _RegistrationTabState extends State<RegistrationTab> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                FilledButton(onPressed: _setProfileId, child: const Text('Set')),
+                FilledButton(
+                    onPressed: _setProfileId, child: const Text('Set')),
               ],
             ),
           ),
         ]),
         _section('Party Identification', [
-          ListTile(title: const Text('Name'), subtitle: Text(_partyName ?? 'Not set')),
-          ListTile(title: const Text('Number'), subtitle: Text(_partyNumber ?? 'Not set')),
-          ListTile(title: const Text('Type'), subtitle: Text(_partyType ?? 'Not set')),
+          ListTile(
+              title: const Text('Name'),
+              subtitle: Text(_partyName ?? 'Not set')),
+          ListTile(
+              title: const Text('Number'),
+              subtitle: Text(_partyNumber ?? 'Not set')),
+          ListTile(
+              title: const Text('Type'),
+              subtitle: Text(_partyType ?? 'Not set')),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Column(
               children: [
                 TextField(
                   controller: _partyNameController,
-                  decoration: const InputDecoration(labelText: 'Name', border: OutlineInputBorder(), isDense: true),
+                  decoration: const InputDecoration(
+                      labelText: 'Name',
+                      border: OutlineInputBorder(),
+                      isDense: true),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _partyNumberController,
-                  decoration: const InputDecoration(labelText: 'Number', border: OutlineInputBorder(), isDense: true),
+                  decoration: const InputDecoration(
+                      labelText: 'Number',
+                      border: OutlineInputBorder(),
+                      isDense: true),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _partyTypeController,
-                  decoration: const InputDecoration(labelText: 'Type', border: OutlineInputBorder(), isDense: true),
+                  decoration: const InputDecoration(
+                      labelText: 'Type',
+                      border: OutlineInputBorder(),
+                      isDense: true),
                 ),
                 const SizedBox(height: 8),
-                FilledButton(onPressed: _setPartyIdentification, child: const Text('Set Party ID')),
+                FilledButton(
+                    onPressed: _setPartyIdentification,
+                    child: const Text('Set Party ID')),
               ],
             ),
           ),
@@ -219,25 +238,34 @@ class _RegistrationTabState extends State<RegistrationTab> {
                 Expanded(
                   child: TextField(
                     controller: _attrKeyController,
-                    decoration: const InputDecoration(labelText: 'Key', border: OutlineInputBorder(), isDense: true),
+                    decoration: const InputDecoration(
+                        labelText: 'Key',
+                        border: OutlineInputBorder(),
+                        isDense: true),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
                     controller: _attrValueController,
-                    decoration: const InputDecoration(labelText: 'Value', border: OutlineInputBorder(), isDense: true),
+                    decoration: const InputDecoration(
+                        labelText: 'Value',
+                        border: OutlineInputBorder(),
+                        isDense: true),
                   ),
                 ),
                 const SizedBox(width: 8),
-                FilledButton(onPressed: _setAttribute, child: const Text('Add')),
+                FilledButton(
+                    onPressed: _setAttribute, child: const Text('Add')),
               ],
             ),
           ),
           if (_attributes.isNotEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: OutlinedButton(onPressed: _clearAllAttributes, child: const Text('Clear All')),
+              child: OutlinedButton(
+                  onPressed: _clearAllAttributes,
+                  child: const Text('Clear All')),
             ),
         ]),
         _section('Tags', [
@@ -259,7 +287,10 @@ class _RegistrationTabState extends State<RegistrationTab> {
                   Expanded(
                     child: TextField(
                       controller: _tagController,
-                      decoration: const InputDecoration(labelText: 'Tag', border: OutlineInputBorder(), isDense: true),
+                      decoration: const InputDecoration(
+                          labelText: 'Tag',
+                          border: OutlineInputBorder(),
+                          isDense: true),
                     ),
                   ),
                   const SizedBox(width: 8),

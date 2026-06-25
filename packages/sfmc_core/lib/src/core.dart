@@ -208,7 +208,8 @@ class SFMCSdkModule {
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sfmcsdk/com.salesforce.marketingcloud.sfmcsdk.components.logging/-log-level/index.html)
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/SFMCSdk/11.0/Classes/SFMCSdk.html#/c:@M@SFMCSDK@objc(cs)SFMCSdk(cm)setLoggerWithLogLevel:logOutputter:).
   static Future<void> setLogging(LogLevel level) async {
-    await _channel.invokeMethod('setLogging', {'level': level.name.toUpperCase()});
+    await _channel
+        .invokeMethod('setLogging', {'level': level.name.toUpperCase()});
   }
 
   /// Returns the current SDK state for diagnostics. This is normally a

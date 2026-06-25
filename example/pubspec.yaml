@@ -10,16 +10,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  sfmc_core:
-    path: ../packages/sfmc_core
-  sfmc_push:
-    path: ../packages/sfmc_push
-  sfmc_iam:
-    path: ../packages/sfmc_iam
-  sfmc_marketingcloudsdk:
-    path: ../packages/sfmc_marketingcloudsdk
-  sfmc_mobileappmessaging:
-    path: ../packages/sfmc_mobileappmessaging
+  sfmc_core: ^1.0.0
+  sfmc_push: ^1.0.0
+  sfmc_iam: ^1.0.0
+  sfmc_marketingcloudsdk: ^1.0.0
+  sfmc_mobileappmessaging: ^1.0.0
   share_plus: ^10.0.0
   url_launcher: ^6.2.0
   permission_handler: ^11.0.0
@@ -27,7 +22,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0
 
 flutter:
   uses-material-design: true
