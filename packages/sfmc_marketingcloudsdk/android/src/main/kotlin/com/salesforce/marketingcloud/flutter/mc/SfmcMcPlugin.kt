@@ -119,9 +119,9 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             "getTags" -> handleGetTags(result)
 
             // Attributes & Identity
-            "getAttributes" -> handleGetAttributes(result)
+            // getAttributes/getContactKey are owned by sfmc_core (unified
+            // identity); the Dart deprecated wrappers delegate there.
             "getDeviceId" -> handleGetDeviceId(result)
-            "getContactKey" -> handleGetContactKey(result)
 
             // PI Analytics
             "enablePiAnalytics" -> handleEnablePiAnalytics(result)
@@ -314,24 +314,10 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     // region Attributes & Identity
 
-    private fun handleGetAttributes(result: MethodChannel.Result) {
-        MarketingCloudSdk.requestSdk { sdk ->
-            val attrs = sdk.getRegistrationManager().getAttributes().toMap()
-            mainHandler.post { result.success(attrs) }
-        }
-    }
-
     private fun handleGetDeviceId(result: MethodChannel.Result) {
         MarketingCloudSdk.requestSdk { sdk ->
             val deviceId = sdk.getRegistrationManager().getDeviceId()
             mainHandler.post { result.success(deviceId) }
-        }
-    }
-
-    private fun handleGetContactKey(result: MethodChannel.Result) {
-        MarketingCloudSdk.requestSdk { sdk ->
-            val contactKey = sdk.getRegistrationManager().getContactKey()
-            mainHandler.post { result.success(contactKey) }
         }
     }
 

@@ -56,6 +56,7 @@ class MainApplication : Application() {
                 .tenantId(BuildConfig.MAM_TENANT_ID)
                 .accessToken(BuildConfig.MAM_ACCESS_TOKEN)
                 .endpointUrl(BuildConfig.MAM_ENDPOINT_URL)
+                .analyticsEnabled(true)
                 .build()
 
             // PushFeatureConfig.Builder() and InAppMessagingFeatureConfig.Builder() constructors

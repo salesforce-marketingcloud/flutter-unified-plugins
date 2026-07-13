@@ -1,6 +1,6 @@
 # SFMC In-App Messaging
 
-> SFMC In-App Messaging Feature for Flutter — SDK readiness and programmatic message display.
+> SFMC In-App Messaging Feature for Flutter — lifecycle events, display control, and programmatic message display.
 
 ## Installation
 
@@ -22,6 +22,8 @@ Android: no additional steps — Gradle resolves the dependency automatically.
 
 ## Usage
 
+### Basic Setup
+
 ```dart
 import 'package:sfmc_iam/sfmc_iam.dart';
 
@@ -32,16 +34,60 @@ await IamModule.requestSdk();
 await IamModule.showInAppMessage('message-id');
 ```
 
+### Listen to Lifecycle Events
+
+```dart
+// Listen to shouldShow, didShow, didClose events
+IamModule.inAppMessageEvents.listen((event) {
+  print('IAM Event: ${event.type.name} for message ${event.message.id}');
+  
+  if (event.type == InAppMessageEventType.didShow) {
+    // Message was shown
+  }
+});
+```
+
+### Control Message Display
+
+```dart
+// Register a decision handler to control which messages display
+await IamModule.setInAppMessageDecisionHandler((message) {
+  // Return true to show, false to suppress
+  final allowedIds = {'message-1', 'message-2'};
+  return allowedIds.contains(message.id);
+});
+
+// Clear the handler to restore default behavior (show all)
+await IamModule.setInAppMessageDecisionHandler(null);
+```
+
+### Customize Appearance
+
+```dart
+// Set custom font (Android & iOS)
+await IamModule.setInAppMessageFont('CustomFont-Regular');
+
+// Set status bar color (Android only)
+await IamModule.setStatusBarColor(0xFF000000); // Black
+```
+
 ## API
 
 | Method | Return | Description |
 |--------|--------|-------------|
 | `requestSdk()` | `Future<void>` | Initialize the In-App Messaging SDK module |
-| `showInAppMessage(id)` | `Future<void>` | Programmatically display an in-app message by ID |
+| `showInAppMessage(id)` | `Future<void>` | Programmatically display a message by ID |
+| `inAppMessageEvents` | `Stream<InAppMessageEvent>` | Stream of lifecycle events (shouldShow, didShow, didClose) |
+| `setInAppMessageDecisionHandler(handler)` | `Future<void>` | Register handler to control which messages display |
+| `setInAppMessageFont(fontName)` | `Future<void>` | Set custom font for messages (null = system default) |
+| `setStatusBarColor(colorArgb)` | `Future<void>` | Set status bar color (Android only) |
 
 ## Notes
 
-IAM lifecycle events (will show, did show, did close) are handled on the native side via `InAppMessageEventDelegate` (iOS) and `InAppMessageManager.EventListener` (Android), configured in your AppDelegate/Application class. The bridge module provides SDK readiness and programmatic message display only.
+- The plugin handles IAM lifecycle events via native delegates and bridges them to Dart
+- Decision handler uses defer-then-show pattern (approved messages appear with slight delay)
+- Without a decision handler, all messages display by default
+- Status bar color is Android-only; iOS call is a no-op
 
 ## Versions
 

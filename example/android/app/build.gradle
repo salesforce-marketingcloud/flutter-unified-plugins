@@ -25,9 +25,9 @@ android {
         versionCode 1
         versionName "1.0"
 
-        buildConfigField "String", "MC_APP_ID", "\"${System.getenv('MC_APP_ID') ?: 'YOUR_MC_APP_ID'}\""
-        buildConfigField "String", "MC_ACCESS_TOKEN", "\"${System.getenv('MC_ACCESS_TOKEN') ?: 'YOUR_MC_ACCESS_TOKEN'}\""
-        buildConfigField "String", "MC_SERVER_URL", "\"${System.getenv('MC_SERVER_URL') ?: 'YOUR_MC_SERVER_URL'}\""
+        buildConfigField "String", "MC_APP_ID", "\"${System.getenv('PUSH_APP_ID') ?: 'YOUR_MC_APP_ID'}\""
+        buildConfigField "String", "MC_ACCESS_TOKEN", "\"${System.getenv('PUSH_ACCESS_TOKEN') ?: 'YOUR_MC_ACCESS_TOKEN'}\""
+        buildConfigField "String", "MC_SERVER_URL", "\"${System.getenv('PUSH_TSE') ?: 'YOUR_MC_SERVER_URL'}\""
         buildConfigField "String", "MC_MID", "\"${System.getenv('MC_MID') ?: 'YOUR_MC_MID'}\""
         buildConfigField "String", "MAM_APP_ID", "\"${System.getenv('MAM_APP_ID') ?: 'YOUR_MAM_APP_ID'}\""
         buildConfigField "String", "MAM_TENANT_ID", "\"${System.getenv('MAM_TENANT_ID') ?: 'YOUR_MAM_TENANT_ID'}\""

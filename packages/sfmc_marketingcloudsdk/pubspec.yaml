@@ -1,6 +1,6 @@
 name: sfmc_marketingcloudsdk
 description: Flutter bridge for Salesforce MarketingCloudSDK (inbox, tags, analytics)
-version: 1.0.0
+version: 1.1.0
 license: BSD-3-Clause
 homepage: https://github.com/salesforce-marketingcloud/flutter-unified-plugins
 repository: https://github.com/salesforce-marketingcloud/flutter-unified-plugins/tree/main/packages/sfmc_marketingcloudsdk

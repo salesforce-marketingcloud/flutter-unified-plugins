@@ -160,7 +160,6 @@ import MobileAppMessagingSDK
 
     func setupInAppMessaging() {
         InAppMessagingFeature.requestSdk { iamFeature in
-            iamFeature?.setEventDelegate(self)
             iamFeature?.setURLHandlingDelegate(self)
         }
     }
@@ -226,17 +225,4 @@ extension AppDelegate {
             completionHandler([.alert, .sound, .badge])
         }
     }
-}
-
-// MARK: - InAppMessageEventDelegate
-
-extension AppDelegate: InAppMessageEventDelegate {
-
-    func shouldShow(inAppMessage message: any InAppMessageDetails) -> Bool {
-        return true
-    }
-
-    func didShow(inAppMessage message: any InAppMessageDetails) {}
-
-    func didClose(inAppMessage message: any InAppMessageDetails, action: InAppMessageCloseAction) {}
 }

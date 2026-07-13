@@ -27,6 +27,8 @@
 // POSSIBILITY OF SUCH DAMAGE.
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:sfmc_core/sfmc_core.dart';
 
 import 'types.dart';
 
@@ -41,6 +43,36 @@ class MarketingCloudSdk {
   static Stream<Map<String, dynamic>>? _registrationStream;
   static final List<InboxResponseListener> _inboxResponseListeners = [];
   static bool _inboxHandlerRegistered = false;
+  static _McLifecycleObserver? _lifecycleObserver;
+
+  /// Registers a lifecycle observer (once) so cached streams and listeners are
+  /// released when the app is detached, avoiding leaks and stale listeners
+  /// across the Flutter engine lifecycle (e.g. add-to-app re-attach).
+  static void _ensureLifecycleObserver() {
+    if (_lifecycleObserver != null) return;
+    final binding = WidgetsBinding.instance;
+    final observer = _McLifecycleObserver();
+    binding.addObserver(observer);
+    _lifecycleObserver = observer;
+  }
+
+  /// Releases cached streams, listeners and native handler registration.
+  /// Invoked when the app is detached from the engine.
+  static Future<void> _disposeLifecycle() async {
+    _registrationStream = null;
+    if (_inboxResponseListeners.isNotEmpty || _inboxHandlerRegistered) {
+      _inboxResponseListeners.clear();
+      if (_inboxHandlerRegistered) {
+        _inboxHandlerRegistered = false;
+        _channel.setMethodCallHandler(null);
+        await _channel.invokeMethod('unregisterInboxResponseListener');
+      }
+    }
+    if (_lifecycleObserver != null) {
+      WidgetsBinding.instance.removeObserver(_lifecycleObserver!);
+      _lifecycleObserver = null;
+    }
+  }
 
   /// Requests the MarketingCloudSDK module. Call this before using any other
   /// MarketingCloudSdk methods.
@@ -246,14 +278,18 @@ class MarketingCloudSdk {
 
   /// Returns the map of attributes set in the registration.
   ///
-  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.registration/-registration-manager/get-attributes.html)
-  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)attributes).
+  /// Delegates to [SFMCSdkModule.getAttributes] in sfmc_core, which reads the
+  /// unified identity that now owns attributes.
+  ///
+  /// Migration note: this now returns `Map<String, String>` sourced from
+  /// [SFMCSdkModule.getAttributes], which coerces any null attribute value to
+  /// an empty string (`''`) rather than the literal string `"null"` the
+  /// previous implementation could produce. In practice the native side does
+  /// not emit null values, but callers that relied on the old `"null"` string
+  /// should treat an empty string as "no value" instead.
   @Deprecated('Use SFMCSdkModule.getAttributes from sfmc_core instead.')
   static Future<Map<String, String>?> getAttributes() async {
-    final result = await _channel.invokeMethod('getAttributes');
-    if (result == null) return null;
-    final raw = result as Map;
-    return raw.map((k, v) => MapEntry(k.toString(), v?.toString() ?? ''));
+    return SFMCSdkModule.getAttributes();
   }
 
   /// Returns the deviceId used by the Marketing Cloud to send push messages
@@ -267,11 +303,11 @@ class MarketingCloudSdk {
 
   /// Returns the contact key currently set on the device.
   ///
-  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.registration/-registration-manager/get-contact-key.html)
-  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)contactKey).
+  /// Delegates to [SFMCSdkModule.getProfileId] in sfmc_core, which owns the
+  /// unified identity's profile id (the contact key under unified identity).
   @Deprecated('Use SFMCSdkModule.getProfileId from sfmc_core instead.')
   static Future<String?> getContactKey() async {
-    return await _channel.invokeMethod<String>('getContactKey');
+    return SFMCSdkModule.getProfileId();
   }
 
   // ---------------------------------------------------------------------------
@@ -375,6 +411,7 @@ class MarketingCloudSdk {
   /// A broadcast stream of registration events. Emits maps containing
   /// registration data whenever the registration changes.
   static Stream<Map<String, dynamic>> get registrationEvents {
+    _ensureLifecycleObserver();
     _registrationStream ??= _eventChannel
         .receiveBroadcastStream()
         .map((event) => Map<String, dynamic>.from(event as Map));
@@ -390,6 +427,7 @@ class MarketingCloudSdk {
   /// [listener] The callback invoked when inbox messages change.
   static Future<void> registerInboxResponseListener(
       InboxResponseListener listener) async {
+    _ensureLifecycleObserver();
     _inboxResponseListeners.add(listener);
     if (!_inboxHandlerRegistered) {
       _inboxHandlerRegistered = true;
@@ -425,5 +463,16 @@ class MarketingCloudSdk {
       }
     }
     return null;
+  }
+}
+
+/// Observes app lifecycle and releases [MarketingCloudSdk]'s cached stream and
+/// listeners when the app is detached from the engine.
+class _McLifecycleObserver with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.detached) {
+      MarketingCloudSdk._disposeLifecycle();
+    }
   }
 }

@@ -29,7 +29,10 @@ apply plugin: 'kotlin-android'
 android {
     namespace 'com.salesforce.marketingcloud.flutter.mam'
     compileSdk 36
-    defaultConfig { minSdk 26 }
+    defaultConfig {
+        minSdk 26
+        consumerProguardFiles 'consumer-rules.pro'
+    }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

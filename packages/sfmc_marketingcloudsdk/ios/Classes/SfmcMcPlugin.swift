@@ -126,12 +126,10 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
             handleGetTags(result)
 
         // Attributes & Identity
-        case "getAttributes":
-            handleGetAttributes(result)
+        // getAttributes/getContactKey are owned by sfmc_core (unified
+        // identity); the Dart deprecated wrappers delegate there.
         case "getDeviceId":
             handleGetDeviceId(result)
-        case "getContactKey":
-            handleGetContactKey(result)
 
         // PI Analytics
         case "enablePiAnalytics":
@@ -385,24 +383,10 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
 
     // MARK: - Attributes & Identity
 
-    private func handleGetAttributes(_ result: @escaping FlutterResult) {
-        MarketingCloudSdk.requestSdk { sdk in
-            let attrs = sdk?.attributes() ?? [:]
-            DispatchQueue.main.async { result(attrs) }
-        }
-    }
-
     private func handleGetDeviceId(_ result: @escaping FlutterResult) {
         MarketingCloudSdk.requestSdk { sdk in
             let deviceId = sdk?.deviceIdentifier()
             DispatchQueue.main.async { result(deviceId) }
-        }
-    }
-
-    private func handleGetContactKey(_ result: @escaping FlutterResult) {
-        MarketingCloudSdk.requestSdk { sdk in
-            let key = sdk?.contactKey()
-            DispatchQueue.main.async { result(key) }
         }
     }
 

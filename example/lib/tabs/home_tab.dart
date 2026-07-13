@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -42,10 +43,59 @@ class _HomeTabState extends State<HomeTab> {
   String? _iamLog;
   final _iamMessageIdController = TextEditingController();
 
+  // Most recent in-app message lifecycle events (newest first), captured from
+  // IamModule.inAppMessageEvents.
+  final List<String> _iamEvents = [];
+  StreamSubscription<InAppMessageEvent>? _iamEventSub;
+
+  // When on, the app decides per message whether to display it (via
+  // _shouldShowInAppMessage) instead of letting the SDK show it automatically.
+  // On by default so the shouldShow decision rule is active from launch.
+  bool _iamDecisionMode = true;
+
   @override
   void initState() {
     super.initState();
     _loadStatus();
+    _listenForIamEvents();
+    // Register the decision handler up front so the app owns the shouldShow
+    // decision from the start (matching the default-on toggle).
+    IamModule.setInAppMessageDecisionHandler(_shouldShowInAppMessage);
+  }
+
+  void _listenForIamEvents() {
+    // Sample handler showing how a customer can react to every phase and read
+    // any InAppMessage property that's useful for their business logic. The
+    // per-phase branches are illustrative — trim to what your app needs.
+    _iamEventSub = IamModule.inAppMessageEvents.listen((event) {
+      final m = event.message;
+      final title = m.title ?? '(untitled)';
+      final buttons = m.buttons.map((b) => b.text ?? b.id ?? '').join(',');
+      switch (event.type) {
+        case InAppMessageEventType.shouldShow:
+          _logIamEvent('shouldShow: "$title" (${m.id}) type=${m.type}');
+          break;
+        case InAppMessageEventType.didShow:
+          _logIamEvent(
+              'didShow: "$title" (${m.id}) buttons=[$buttons] media=${m.media?.url ?? '-'}');
+          break;
+        case InAppMessageEventType.didClose:
+          // didClose also carries an action on the native side (e.g. button
+          // tap vs. dismiss). It's not exposed here yet, but any custom
+          // teardown, analytics, or navigation belongs in this branch.
+          _logIamEvent('didClose: "$title" (${m.id})');
+          break;
+      }
+    });
+  }
+
+  // Records a line in the IAM events list (newest first), capped at 10.
+  void _logIamEvent(String line) {
+    if (!mounted) return;
+    setState(() {
+      _iamEvents.insert(0, line);
+      if (_iamEvents.length > 10) _iamEvents.removeLast();
+    });
   }
 
   Future<void> _loadStatus() async {
@@ -289,6 +339,30 @@ class _HomeTabState extends State<HomeTab> {
     setState(() => _iamLog = 'Showing in-app message: "$id"');
   }
 
+  Future<void> _toggleDecisionMode(bool enabled) async {
+    await IamModule.setInAppMessageDecisionHandler(
+        enabled ? _shouldShowInAppMessage : null);
+    setState(() => _iamDecisionMode = enabled);
+  }
+
+  // Message ids the app is willing to display. An empty set means "show
+  // everything". Replace this with whatever the host app needs — this is just
+  // a code-defined example of an allow-list.
+  static const Set<String> _iamAllowedMessageIds = {};
+
+  // Invoked by the SDK (via the bridge) for each message that wants to display.
+  // This is the app's custom display rule: returning true shows the message,
+  // false suppresses it. Here the rule consults the code-defined allow-list,
+  // but it could be any business logic (feature flags, current screen, quiet
+  // hours, A/B bucket, etc.).
+  bool _shouldShowInAppMessage(InAppMessage message) {
+    final id = message.id;
+    final show = _iamAllowedMessageIds.isEmpty || _iamAllowedMessageIds.contains(id);
+    final title = message.title ?? '(untitled)';
+    _logIamEvent('decision: "$title" ($id) -> ${show ? "show" : "hide"}');
+    return show;
+  }
+
   void _copyToClipboard(String value, String label) {
     Clipboard.setData(ClipboardData(text: value));
     ScaffoldMessenger.of(context).showSnackBar(
@@ -298,6 +372,11 @@ class _HomeTabState extends State<HomeTab> {
 
   @override
   void dispose() {
+    _iamEventSub?.cancel();
+    // Always clear the native decision handler to prevent memory leaks and
+    // stale callbacks, regardless of the current toggle state. The handler was
+    // registered in initState() unconditionally, so it must be cleared here.
+    IamModule.setInAppMessageDecisionHandler(null);
     _iamMessageIdController.dispose();
     super.dispose();
   }
@@ -385,6 +464,14 @@ class _HomeTabState extends State<HomeTab> {
               ],
             ),
           ),
+          SwitchListTile(
+            title: const Text('App decides display'),
+            subtitle: const Text(
+              'Run a custom code rule per message instead of showing automatically.',
+            ),
+            value: _iamDecisionMode,
+            onChanged: widget.iamReady ? _toggleDecisionMode : null,
+          ),
           if (_iamLog != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -396,6 +483,24 @@ class _HomeTabState extends State<HomeTab> {
                 ),
               ),
             ),
+          const Divider(height: 1),
+          ListTile(
+            dense: true,
+            title: const Text('Lifecycle Events'),
+            subtitle: Text(
+              _iamEvents.isEmpty
+                  ? 'No events yet — shouldShow / didShow / didClose appear here.'
+                  : _iamEvents.join('\n'),
+              style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+            ),
+            trailing: _iamEvents.isEmpty
+                ? null
+                : IconButton(
+                    icon: const Icon(Icons.clear, size: 18),
+                    tooltip: 'Clear',
+                    onPressed: () => setState(() => _iamEvents.clear()),
+                  ),
+          ),
         ]),
       ],
     );

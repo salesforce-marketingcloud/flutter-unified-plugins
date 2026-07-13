@@ -1,6 +1,6 @@
 name: sfmc_push
 description: Flutter bridge for SFMC Push notifications (token, enable/disable)
-version: 1.0.0
+version: 1.1.0
 license: BSD-3-Clause
 homepage: https://github.com/salesforce-marketingcloud/flutter-unified-plugins
 repository: https://github.com/salesforce-marketingcloud/flutter-unified-plugins/tree/main/packages/sfmc_push

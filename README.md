@@ -12,7 +12,7 @@ Historically, integrating Marketing Cloud features into a Flutter app required a
 |---|---|
 | [`sfmc_core`](./packages/sfmc_core) | Foundation: identity, custom attributes, structured events, logging |
 | [`sfmc_push`](./packages/sfmc_push) | Push registration & notifications |
-| [`sfmc_iam`](./packages/sfmc_iam) | In-App Messaging SDK readiness & programmatic display |
+| [`sfmc_iam`](./packages/sfmc_iam) | In-App Messaging lifecycle events, display control & programmatic display |
 | [`sfmc_marketingcloudsdk`](./packages/sfmc_marketingcloudsdk) | MarketingCloud Engagement: inbox, tags, attributes, analytics, registration |
 | [`sfmc_mobileappmessaging`](./packages/sfmc_mobileappmessaging) | MobileAppMessaging: analytics, registration |
 
@@ -118,6 +118,13 @@ if (unread.isNotEmpty) {
 ```
 
 See each package's README for full API documentation with links to native SDK docs.
+
+## Design decisions
+
+Architecture decisions for this monorepo are recorded as ADRs under
+[`docs/decisions/`](./docs/decisions):
+
+- [ADR 0001: Federated plugin design](./docs/decisions/0001-federated-plugin-design.md) — why we keep a single package per module instead of adopting Flutter's federated plugin pattern.
 
 ## Requirements
 
