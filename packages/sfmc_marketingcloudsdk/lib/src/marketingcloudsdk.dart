@@ -310,6 +310,32 @@ class MarketingCloudSdk {
     return SFMCSdkModule.getProfileId();
   }
 
+  /// Sets the signed string for device/contact authentication.
+  ///
+  /// The signed string is typically a JWT used to authenticate the device
+  /// or contact. This feature must be enabled on the Marketing Cloud account.
+  ///
+  /// [signedString] The signed string to set. Pass `null` to clear the value.
+  ///
+  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.registration/-registration-manager/-editor/set-signed-string.html)
+  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)setSignedString:).
+  static Future<void> setSignedString(String? signedString) async {
+    await _channel.invokeMethod('setSignedString', {'signedString': signedString});
+  }
+
+  /// Returns the signed string currently set on the device.
+  ///
+  /// The signed string is typically a JWT used to authenticate the device
+  /// or contact. This feature must be enabled on the Marketing Cloud account.
+  ///
+  /// Returns `null` if no signed string has been set.
+  ///
+  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.registration/-registration-manager/get-signed-string.html)
+  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)signedString).
+  static Future<String?> getSignedString() async {
+    return await _channel.invokeMethod<String>('getSignedString');
+  }
+
   // ---------------------------------------------------------------------------
   // PI Analytics
   // ---------------------------------------------------------------------------

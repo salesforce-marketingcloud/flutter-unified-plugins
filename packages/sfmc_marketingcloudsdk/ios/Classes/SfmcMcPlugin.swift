@@ -130,6 +130,10 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         // identity); the Dart deprecated wrappers delegate there.
         case "getDeviceId":
             handleGetDeviceId(result)
+        case "setSignedString":
+            handleSetSignedString(call, result: result)
+        case "getSignedString":
+            handleGetSignedString(result)
 
         // PI Analytics
         case "enablePiAnalytics":
@@ -387,6 +391,26 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         MarketingCloudSdk.requestSdk { sdk in
             let deviceId = sdk?.deviceIdentifier()
             DispatchQueue.main.async { result(deviceId) }
+        }
+    }
+
+    private func handleSetSignedString(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        // signedString may legitimately be nil (clears the stored token), so it is
+        // extracted optionally rather than guarded — matching the Android bridge.
+        let args = call.arguments as? [String: Any]
+        let signedString = args?["signedString"] as? String
+        MarketingCloudSdk.requestSdk { sdk in
+            // The native setter returns a BOOL; discard it so this matches the Dart
+            // `Future<void>` contract and the Android handler, which also return null.
+            _ = sdk?.setSignedString(signedString)
+            DispatchQueue.main.async { result(nil) }
+        }
+    }
+
+    private func handleGetSignedString(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            let signedString = sdk?.signedString()
+            DispatchQueue.main.async { result(signedString) }
         }
     }
 

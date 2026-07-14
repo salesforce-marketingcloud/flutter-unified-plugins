@@ -21,11 +21,13 @@ class _RegistrationTabState extends State<RegistrationTab> {
   final _partyNameController = TextEditingController();
   final _partyNumberController = TextEditingController();
   final _partyTypeController = TextEditingController();
+  final _signedStringController = TextEditingController();
 
   String? _currentProfileId;
   String? _partyName;
   String? _partyNumber;
   String? _partyType;
+  String? _currentSignedString;
   Map<String, String> _attributes = {};
   List<String> _tags = [];
   bool _loading = true;
@@ -48,9 +50,11 @@ class _RegistrationTabState extends State<RegistrationTab> {
     final partyNumber = await SFMCSdkModule.getPartyIdentificationNumber();
     final partyType = await SFMCSdkModule.getPartyIdentificationType();
     List<String> tags = [];
+    String? signedString;
     if (widget.mcReady) {
       final result = await MarketingCloudSdk.getTags();
       tags = List<String>.from(result ?? []);
+      signedString = await MarketingCloudSdk.getSignedString();
     }
     setState(() {
       _currentProfileId = profileId;
@@ -59,6 +63,7 @@ class _RegistrationTabState extends State<RegistrationTab> {
       _partyNumber = partyNumber;
       _partyType = partyType;
       _tags = tags;
+      _currentSignedString = signedString;
       _loading = false;
     });
   }
@@ -120,6 +125,19 @@ class _RegistrationTabState extends State<RegistrationTab> {
     await _loadRegistration();
   }
 
+  Future<void> _setSignedString() async {
+    final value = _signedStringController.text.trim();
+    if (value.isEmpty) return;
+    await MarketingCloudSdk.setSignedString(value);
+    _signedStringController.clear();
+    await _loadRegistration();
+  }
+
+  Future<void> _clearSignedString() async {
+    await MarketingCloudSdk.setSignedString(null);
+    await _loadRegistration();
+  }
+
   @override
   void dispose() {
     _profileIdController.dispose();
@@ -129,6 +147,7 @@ class _RegistrationTabState extends State<RegistrationTab> {
     _partyNameController.dispose();
     _partyNumberController.dispose();
     _partyTypeController.dispose();
+    _signedStringController.dispose();
     super.dispose();
   }
 
@@ -171,6 +190,37 @@ class _RegistrationTabState extends State<RegistrationTab> {
             ),
           ),
         ]),
+        if (widget.mcReady)
+          _section('Signed String', [
+            ListTile(
+              title: const Text('Current Signed String'),
+              subtitle: Text(_currentSignedString ?? 'Not set'),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _signedStringController,
+                      decoration: const InputDecoration(
+                        labelText: 'Signed String (JWT)',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(onPressed: _setSignedString, child: const Text('Set')),
+                ],
+              ),
+            ),
+            if (_currentSignedString != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: OutlinedButton(onPressed: _clearSignedString, child: const Text('Clear')),
+              ),
+          ]),
         _section('Party Identification', [
           ListTile(
               title: const Text('Name'),
