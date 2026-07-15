@@ -65,6 +65,15 @@ class MainApplication : Application() {
             pushFeatureModuleConfig = PushFeatureConfig.builder()
                 .setNotificationCustomizationOptions(buildNotificationOptions())
                 .setUrlHandler(SfmcUrlHandler)
+                // The app owns the sole shouldShow listener. Registering it here
+                // (Application.onCreate runs on EVERY process start, including an
+                // app-killed FCM cold-start where the Flutter engine never boots)
+                // is what makes the decision work in the killed state. The
+                // decision is made entirely in native code — there is no
+                // guarantee a Flutter engine is running when the SDK fires this
+                // callback — see ExampleShouldShowNotificationListener.
+                .setShouldShowNotificationListener(
+                    ExampleShouldShowNotificationListener(this@MainApplication))
                 .build()
 
             inAppMessagingFeatureModuleConfig = InAppMessagingFeatureConfig.builder()
