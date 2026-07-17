@@ -13,7 +13,7 @@ Historically, integrating Marketing Cloud features into a Flutter app required a
 | [`sfmc_core`](./packages/sfmc_core) | Foundation: identity, custom attributes, structured events, logging |
 | [`sfmc_push`](./packages/sfmc_push) | Push registration & notifications |
 | [`sfmc_iam`](./packages/sfmc_iam) | In-App Messaging lifecycle events, display control & programmatic display |
-| [`sfmc_marketingcloudsdk`](./packages/sfmc_marketingcloudsdk) | MarketingCloud Engagement: inbox, tags, attributes, analytics, registration |
+| [`sfmc_marketingcloudsdk`](./packages/sfmc_marketingcloudsdk) | MarketingCloud Engagement: inbox, tags, attributes, analytics, registration, location & proximity |
 | [`sfmc_mobileappmessaging`](./packages/sfmc_mobileappmessaging) | MobileAppMessaging: analytics, registration |
 
 `sfmc_marketingcloudsdk` and `sfmc_mobileappmessaging` are **product** packages — each transitively depends on `sfmc_core`, so adding a product package resolves the foundation module automatically. `sfmc_push` and `sfmc_iam` are independent, opt-in feature packages: add them explicitly to your `pubspec.yaml` if you need push or in-app messaging.
@@ -90,7 +90,7 @@ For full setup instructions, see the [Android SDK Integration Guide](https://dev
 1. **Run `flutter pub get`** from the project root first — this generates `.flutter-plugins` and `.flutter-plugins-dependencies` which CocoaPods needs to resolve plugin symlinks.
 2. **Install CocoaPods dependencies** — run `cd ios && pod install`.
 3. **Configure APNs** — set up an Authentication Key (`.p8`) or Certificate (`.p12`) in your Apple Developer account and upload to MobilePush Administration.
-4. **Configure the SDK** in your `AppDelegate.swift` using the multi-module `ConfigBuilder` pattern. See [Configure the SDK](https://developer.salesforce.com/docs/marketing/mobile-unified-sdk/guide/ios-sdk-integration.html#configure-the-sdk).
+4. **Configure the SDK** in your `AppDelegate.swift` using the multi-module `ConfigBuilder` pattern. See [Configure the SDK](https://developer.salesforce.com/docs/marketing/mobile-unified-sdk/guide/ios-sdk-integration.html#configure-the-sdk). If you are starting from the [`example/ios/Runner/AppDelegate.swift`](./example/ios/Runner/AppDelegate.swift) template, replace the `YOUR_*` placeholder credentials (`appID`, `accessToken`, `appEndpointURL`, `mid`, and the MAM equivalents) with your Marketing Cloud values before running the app.
 5. **Enable push notifications** in Xcode: Push Notifications and Background Modes (Remote Notifications) capabilities.
 
 For full setup instructions, see the [iOS SDK Integration Guide](https://developer.salesforce.com/docs/marketing/mobile-unified-sdk/guide/ios-sdk-integration.html).

@@ -91,8 +91,20 @@ public class SfmcPushPlugin: NSObject, FlutterPlugin, FlutterApplicationLifeCycl
 
     private func handleIsPushEnabled(_ result: @escaping FlutterResult) {
         PushFeature.requestSdk { api in
-            let enabled = api?.isPushEnabled() ?? false
+            guard let api = api else { return Self.sdkNotReady(result) }
+            let enabled = api.isPushEnabled()
             DispatchQueue.main.async { result(enabled) }
+        }
+    }
+
+    /// Dispatches an `SDK_NOT_READY` FlutterError to main. Used by getters that
+    /// cannot supply a sensible fallback when the native SDK is nil.
+    private static func sdkNotReady(_ result: @escaping FlutterResult) {
+        DispatchQueue.main.async {
+            result(FlutterError(
+                code: "SDK_NOT_READY",
+                message: "Push SDK is not initialized",
+                details: nil))
         }
     }
 

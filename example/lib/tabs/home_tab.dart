@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -40,6 +40,10 @@ class _HomeTabState extends State<HomeTab> {
   bool _pushEnabled = false;
   bool _mcAnalyticsEnabled = false;
   bool _mamAnalyticsEnabled = false;
+  bool _locationEnabled = false;
+  bool _watchingLocation = false;
+  bool _proximityEnabled = false;
+  String? _lastKnownLocation;
   String? _iamLog;
   final _iamMessageIdController = TextEditingController();
 
@@ -100,48 +104,128 @@ class _HomeTabState extends State<HomeTab> {
 
   Future<void> _loadStatus() async {
     if (widget.pushReady) {
-      final token = await PushModule.getPushToken();
-      final enabled = await PushModule.isPushEnabled();
+      final results = await Future.wait([
+        PushModule.getPushToken(),
+        PushModule.isPushEnabled(),
+      ]);
+      if (!mounted) return;
       setState(() {
-        _pushToken = token;
-        _pushEnabled = enabled;
+        _pushToken = results[0] as String?;
+        _pushEnabled = results[1] as bool;
       });
     }
     if (widget.mcReady) {
-      final deviceId = await MarketingCloudSdk.getDeviceId();
-      final analyticsOn = await MarketingCloudSdk.isAnalyticsEnabled();
+      final results = await Future.wait([
+        MarketingCloudSdk.getDeviceId(),
+        MarketingCloudSdk.isAnalyticsEnabled(),
+        MarketingCloudSdk.isLocationEnabled(),
+        MarketingCloudSdk.isWatchingLocation(),
+        MarketingCloudSdk.isProximityMessagingEnabled(),
+      ]);
+      if (!mounted) return;
       setState(() {
-        _deviceId = deviceId;
-        _mcAnalyticsEnabled = analyticsOn;
+        _deviceId = results[0] as String?;
+        _mcAnalyticsEnabled = results[1] as bool;
+        _locationEnabled = results[2] as bool;
+        _watchingLocation = results[3] as bool;
+        _proximityEnabled = results[4] as bool;
       });
     }
     if (widget.mamReady) {
-      final mamDeviceId = await MobileAppMessaging.getDeviceId();
-      final mamAnalytics = await MobileAppMessaging.isAnalyticsEnabled();
+      final results = await Future.wait([
+        MobileAppMessaging.getDeviceId(),
+        MobileAppMessaging.isAnalyticsEnabled(),
+      ]);
+      if (!mounted) return;
       setState(() {
-        _mamDeviceId = mamDeviceId;
-        _mamAnalyticsEnabled = mamAnalytics;
+        _mamDeviceId = results[0] as String?;
+        _mamAnalyticsEnabled = results[1] as bool;
       });
     }
   }
 
   Future<bool> _ensureNotificationPermission() async {
-    if (!Platform.isAndroid) return true;
+    if (defaultTargetPlatform != TargetPlatform.android) return true;
+    return _requestPermission(
+      Permission.notification,
+      'Notifications Blocked',
+      'Notifications are blocked. Enable them in system settings to receive push.',
+    );
+  }
 
-    final status = await Permission.notification.status;
+  /// Ensures the location permissions SFMC geofence / proximity messaging needs
+  /// are granted. Android only — resolves `true` on other platforms, where the
+  /// native SDK prompts for CoreLocation access itself.
+  ///
+  /// Foreground location ("While using the app") is mandatory: without it the
+  /// geofence / beacon feature does nothing, so a denial aborts the toggle.
+  /// Background location is requested best-effort — Android 11+ routes it to
+  /// settings rather than an in-app dialog, so we prompt without blocking the
+  /// toggle if declined. When `bluetooth` is set (proximity messaging), both
+  /// `BLUETOOTH_SCAN` and `BLUETOOTH_CONNECT` are also required: the SDK's
+  /// AltBeacon scanner needs both on Android 12+ or beacon detection silently
+  /// fails.
+  Future<bool> _ensureLocationPermission({bool bluetooth = false}) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return true;
+
+    // Foreground location — required; the OS also gates the background grant on it.
+    final granted = await _requestPermission(
+      Permission.locationWhenInUse,
+      'Location Blocked',
+      'Location access is needed for geofence and beacon messaging. Enable it in system settings.',
+    );
+    if (!granted) return false;
+
+    // Background location — best-effort so geofence / beacon messages can fire
+    // while the app is backgrounded.
+    await _requestPermission(
+      Permission.locationAlways,
+      'Background Location Blocked',
+      'Allow location "all the time" so geofence and beacon messages can fire while the app is in the background.',
+    );
+
+    // Bluetooth scan + connect — REQUIRED for beacon (proximity) messaging on
+    // Android 12+. Missing either logs "Missing android.permission.BLUETOOTH_SCAN
+    // or android.permission.BLUETOOTH_CONNECT" and beacon scanning silently fails,
+    // so treat a denial the same as denying location.
+    if (bluetooth) {
+      final scanGranted = await _requestPermission(
+        Permission.bluetoothScan,
+        'Bluetooth Blocked',
+        'Bluetooth scanning is required to detect nearby beacons for proximity messaging.',
+      );
+      if (!scanGranted) return false;
+      final connectGranted = await _requestPermission(
+        Permission.bluetoothConnect,
+        'Bluetooth Blocked',
+        'Bluetooth access is required to detect nearby beacons for proximity messaging.',
+      );
+      if (!connectGranted) return false;
+    }
+
+    return true;
+  }
+
+  /// Requests [permission], returning whether it ended up granted. On a
+  /// permanent denial, offers to open system settings (matching the OS flow the
+  /// user must follow once "Don't allow" has been chosen).
+  Future<bool> _requestPermission(
+    Permission permission,
+    String blockedTitle,
+    String blockedMessage,
+  ) async {
+    final status = await permission.status;
     if (status.isGranted) return true;
 
-    final result = await Permission.notification.request();
+    final result = await permission.request();
     if (result.isGranted) return true;
 
     if (result.isPermanentlyDenied && mounted) {
       final shouldOpenSettings = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Notifications Blocked'),
-          content: const Text(
-            'Notifications are blocked. Enable them in system settings to receive push.',
-          ),
+          title: Text(blockedTitle),
+          content: Text(blockedMessage),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
@@ -206,6 +290,66 @@ class _HomeTabState extends State<HomeTab> {
     }
     final enabled = await MobileAppMessaging.isAnalyticsEnabled();
     setState(() => _mamAnalyticsEnabled = enabled);
+  }
+
+  Future<void> _toggleLocationEnabled(bool value) async {
+    if (value) {
+      final granted = await _ensureLocationPermission();
+      if (!mounted) return;
+      if (!granted) {
+        setState(() => _locationEnabled = false);
+        return;
+      }
+      await MarketingCloudSdk.enableLocation();
+    } else {
+      await MarketingCloudSdk.disableLocation();
+    }
+    final enabled = await MarketingCloudSdk.isLocationEnabled();
+    if (!mounted) return;
+    setState(() => _locationEnabled = enabled);
+  }
+
+  Future<void> _toggleWatchingLocation(bool value) async {
+    if (value) {
+      await MarketingCloudSdk.startWatchingLocation();
+    } else {
+      await MarketingCloudSdk.stopWatchingLocation();
+    }
+    final watching = await MarketingCloudSdk.isWatchingLocation();
+    if (!mounted) return;
+    setState(() => _watchingLocation = watching);
+  }
+
+  Future<void> _toggleProximity(bool value) async {
+    if (value) {
+      final granted = await _ensureLocationPermission(bluetooth: true);
+      if (!mounted) return;
+      if (!granted) {
+        setState(() => _proximityEnabled = false);
+        return;
+      }
+      await MarketingCloudSdk.enableProximityMessaging();
+    } else {
+      await MarketingCloudSdk.disableProximityMessaging();
+    }
+    final enabled = await MarketingCloudSdk.isProximityMessagingEnabled();
+    if (!mounted) return;
+    setState(() => _proximityEnabled = enabled);
+  }
+
+  Future<void> _refreshLastKnownLocation() async {
+    final loc = await MarketingCloudSdk.getLastKnownLocation();
+    if (!mounted) return;
+    if (loc == null) {
+      setState(() => _lastKnownLocation = 'none');
+      return;
+    }
+    final lat = loc['latitude'];
+    final lon = loc['longitude'];
+    setState(() {
+      _lastKnownLocation =
+          (lat != null && lon != null) ? '$lat, $lon' : loc.toString();
+    });
   }
 
   Future<void> _showCustomEventDialog() async {
@@ -420,6 +564,39 @@ class _HomeTabState extends State<HomeTab> {
             title: const Text('MAM Analytics'),
             value: _mamAnalyticsEnabled,
             onChanged: widget.mamReady ? (_) => _toggleMamAnalytics() : null,
+          ),
+        ]),
+        _section('Location', [
+          SwitchListTile(
+            title: const Text('Location Enabled'),
+            value: _locationEnabled,
+            onChanged: widget.mcReady ? _toggleLocationEnabled : null,
+          ),
+          SwitchListTile(
+            title: const Text('Watching Location (iOS only)'),
+            value: _watchingLocation,
+            onChanged:
+                widget.mcReady && defaultTargetPlatform == TargetPlatform.iOS
+                    ? _toggleWatchingLocation
+                    : null,
+          ),
+          SwitchListTile(
+            title: Text(
+              defaultTargetPlatform == TargetPlatform.iOS
+                  ? 'Proximity Messaging (Android only)'
+                  : 'Proximity Messaging',
+            ),
+            value: _proximityEnabled,
+            onChanged: widget.mcReady &&
+                    defaultTargetPlatform == TargetPlatform.android
+                ? _toggleProximity
+                : null,
+          ),
+          ListTile(
+            title: const Text('Last Known Location'),
+            subtitle: Text(_lastKnownLocation ?? 'tap to fetch'),
+            trailing: const Icon(Icons.refresh),
+            onTap: widget.mcReady ? _refreshLastKnownLocation : null,
           ),
         ]),
         _section('Logging', [

@@ -169,6 +169,28 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         case "unregisterInboxResponseListener":
             handleUnregisterInboxResponseListener(result)
 
+        // Location
+        case "enableLocation":
+            handleSetLocationEnabled(true, result: result)
+        case "disableLocation":
+            handleSetLocationEnabled(false, result: result)
+        case "isLocationEnabled":
+            handleIsLocationEnabled(result)
+        case "startWatchingLocation":
+            handleStartWatchingLocation(result)
+        case "stopWatchingLocation":
+            handleStopWatchingLocation(result)
+        case "isWatchingLocation":
+            handleIsWatchingLocation(result)
+        case "getLastKnownLocation":
+            handleGetLastKnownLocation(result)
+
+        // Proximity — stubs on iOS (Android-only capability)
+        case "enableProximityMessaging", "disableProximityMessaging":
+            result(nil)
+        case "isProximityMessagingEnabled":
+            result(false)
+
         default:
             result(FlutterMethodNotImplemented)
         }
@@ -180,6 +202,17 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         MarketingCloudSdk.requestSdk { sdk in
             sdk?.addTag("Flutter")
             DispatchQueue.main.async { result(nil) }
+        }
+    }
+
+    /// Dispatches an `SDK_NOT_READY` FlutterError to main. Used by getters that
+    /// cannot supply a sensible fallback when the native SDK is nil.
+    private static func sdkNotReady(_ result: @escaping FlutterResult) {
+        DispatchQueue.main.async {
+            result(FlutterError(
+                code: "SDK_NOT_READY",
+                message: "MarketingCloud SDK is not initialized",
+                details: nil))
         }
     }
 
@@ -239,9 +272,14 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         // the second call is rejected with `false` by the guard above.
         refreshResult = result
         MarketingCloudSdk.requestSdk { [weak self] sdk in
-            let success = sdk?.refreshMessages() ?? false
             DispatchQueue.main.async {
                 guard let self = self else { return }
+                guard let sdk = sdk else {
+                    // SDK not ready: release the slot and surface the failure to Dart.
+                    self.refreshResult = nil
+                    return Self.sdkNotReady(result)
+                }
+                let success = sdk.refreshMessages()
                 if !success {
                     // Native refresh kick-off failed: release the slot and complete this call.
                     // On success we simply wait for the lifetime observer to fire onInboxRefresh.
@@ -425,7 +463,8 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
 
     private func handleIsPiAnalyticsEnabled(_ result: @escaping FlutterResult) {
         MarketingCloudSdk.requestSdk { sdk in
-            let enabled = sdk?.isPiAnalyticsEnabled() ?? false
+            guard let sdk = sdk else { return Self.sdkNotReady(result) }
+            let enabled = sdk.isPiAnalyticsEnabled()
             DispatchQueue.main.async { result(enabled) }
         }
     }
@@ -441,7 +480,8 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
 
     private func handleIsAnalyticsEnabled(_ result: @escaping FlutterResult) {
         MarketingCloudSdk.requestSdk { sdk in
-            let enabled = sdk?.isAnalyticsEnabled() ?? false
+            guard let sdk = sdk else { return Self.sdkNotReady(result) }
+            let enabled = sdk.isAnalyticsEnabled()
             DispatchQueue.main.async { result(enabled) }
         }
     }
@@ -521,6 +561,57 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
             object: nil
         )
         result(nil)
+    }
+
+    // MARK: - Location
+    // Developer override on SFMarketingCloudSdk. Watch is a distinct API from the
+    // enablement flag — keep them separate on the JS surface.
+
+    private func handleSetLocationEnabled(_ enabled: Bool, result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            sdk?.setLocationEnabled(enabled)
+            DispatchQueue.main.async { result(nil) }
+        }
+    }
+
+    private func handleIsLocationEnabled(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            guard let sdk = sdk else { return Self.sdkNotReady(result) }
+            let enabled = sdk.isLocationEnabled()
+            DispatchQueue.main.async { result(enabled) }
+        }
+    }
+
+    private func handleStartWatchingLocation(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            sdk?.startWatchingLocation()
+            DispatchQueue.main.async { result(nil) }
+        }
+    }
+
+    private func handleStopWatchingLocation(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            sdk?.stopWatchingLocation()
+            DispatchQueue.main.async { result(nil) }
+        }
+    }
+
+    private func handleIsWatchingLocation(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            guard let sdk = sdk else { return Self.sdkNotReady(result) }
+            let watching = sdk.watchingLocation()
+            DispatchQueue.main.async { result(watching) }
+        }
+    }
+
+    private func handleGetLastKnownLocation(_ result: @escaping FlutterResult) {
+        MarketingCloudSdk.requestSdk { sdk in
+            let location = sdk?.lastKnownLocation()
+            // Normalize empty → nil so Dart consumers have one "no location"
+            // contract (nil), matching the Android stub.
+            let normalized = (location?.isEmpty ?? true) ? nil : location
+            DispatchQueue.main.async { result(normalized) }
+        }
     }
 
     // MARK: - Notification Handlers

@@ -58,4 +58,16 @@ dependencies {
     implementation "com.salesforce.marketingcloud:mobileappmessagingsdk:1.1.+"
     implementation "com.salesforce.marketingcloud:pushfeaturemodule:2.0.+"
     implementation "com.salesforce.marketingcloud:inappmessagingfeaturemodule:1.0.+"
+
+    // Required for SFMC geofence/proximity (RegionMessageManager). The SDK uses
+    // Google Play Services' FusedLocationProvider + Geofencing APIs but does not
+    // bundle them, so the host app must provide play-services-location. Without
+    // it: "GooglePlayServices Location dependency missing from build."
+    implementation "com.google.android.gms:play-services-location:21.3.0"
+
+    // Required for SFMC proximity (beacon) messaging. The SDK declares AltBeacon's
+    // BeaconService in its manifest but does not bundle the library, so the host
+    // app must provide it. Without it: "If you wish to use proximity messenger
+    // then you need to add the AltBeacon dependency."
+    implementation "org.altbeacon:android-beacon-library:2.20.7"
 }

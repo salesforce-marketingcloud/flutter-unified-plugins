@@ -147,6 +147,20 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             "registerInboxResponseListener" -> handleRegisterInboxResponseListener(result)
             "unregisterInboxResponseListener" -> handleUnregisterInboxResponseListener(result)
 
+            // Location
+            "enableLocation" -> handleEnableLocation(result)
+            "disableLocation" -> handleDisableLocation(result)
+            "isLocationEnabled" -> handleIsLocationEnabled(result)
+            "startWatchingLocation" -> result.success(null)
+            "stopWatchingLocation" -> result.success(null)
+            "isWatchingLocation" -> result.success(false)
+            "getLastKnownLocation" -> result.success(null)
+
+            // Proximity
+            "enableProximityMessaging" -> handleEnableProximityMessaging(result)
+            "disableProximityMessaging" -> handleDisableProximityMessaging(result)
+            "isProximityMessagingEnabled" -> handleIsProximityMessagingEnabled(result)
+
             else -> result.notImplemented()
         }
     }
@@ -469,6 +483,59 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 inboxResponseListener = null
             }
             mainHandler.post { result.success(null) }
+        }
+    }
+
+    // endregion
+
+    // region Location
+    // Android drives geofence messaging through RegionMessageManager. iOS-only
+    // watch APIs are handled inline in onMethodCall as no-ops; getLastKnownLocation
+    // resolves null.
+
+    private fun handleEnableLocation(result: MethodChannel.Result) {
+        MarketingCloudSdk.requestSdk { sdk ->
+            sdk.getRegionMessageManager().enableGeofenceMessaging()
+            mainHandler.post { result.success(null) }
+        }
+    }
+
+    private fun handleDisableLocation(result: MethodChannel.Result) {
+        MarketingCloudSdk.requestSdk { sdk ->
+            sdk.getRegionMessageManager().disableGeofenceMessaging()
+            mainHandler.post { result.success(null) }
+        }
+    }
+
+    private fun handleIsLocationEnabled(result: MethodChannel.Result) {
+        MarketingCloudSdk.requestSdk { sdk ->
+            val enabled = sdk.getRegionMessageManager().isGeofenceMessagingEnabled()
+            mainHandler.post { result.success(enabled) }
+        }
+    }
+
+    // endregion
+
+    // region Proximity
+
+    private fun handleEnableProximityMessaging(result: MethodChannel.Result) {
+        MarketingCloudSdk.requestSdk { sdk ->
+            sdk.getRegionMessageManager().enableProximityMessaging()
+            mainHandler.post { result.success(null) }
+        }
+    }
+
+    private fun handleDisableProximityMessaging(result: MethodChannel.Result) {
+        MarketingCloudSdk.requestSdk { sdk ->
+            sdk.getRegionMessageManager().disableProximityMessaging()
+            mainHandler.post { result.success(null) }
+        }
+    }
+
+    private fun handleIsProximityMessagingEnabled(result: MethodChannel.Result) {
+        MarketingCloudSdk.requestSdk { sdk ->
+            val enabled = sdk.getRegionMessageManager().isProximityMessagingEnabled()
+            mainHandler.post { result.success(enabled) }
         }
     }
 

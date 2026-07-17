@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sfmc_core/sfmc_core.dart';
 import 'package:sfmc_push/sfmc_push.dart';
 import 'package:sfmc_iam/sfmc_iam.dart';
@@ -53,6 +54,11 @@ class _AppShellState extends State<AppShell> {
 
   bool _loggingEnabled = false;
 
+  /// SharedPreferences key backing the Debug Logging toggle. The SDK resets its
+  /// log level to off on every launch, so we persist the user's choice here and
+  /// re-apply it in [_initAllSdks] once the modules are ready.
+  static const _loggingPrefKey = 'debug_logging_enabled';
+
   final GlobalKey<InboxTabState> _inboxKey = GlobalKey<InboxTabState>();
 
   @override
@@ -78,6 +84,25 @@ class _AppShellState extends State<AppShell> {
       _mamReady = results[4];
       _initializing = false;
     });
+
+    await _restoreLogging();
+  }
+
+  /// Restores the persisted Debug Logging preference and re-applies it to the
+  /// native SDK, which starts each launch with logging off. Failures here are
+  /// non-fatal — logging simply stays off.
+  Future<void> _restoreLogging() async {
+    final prefs = await SharedPreferences.getInstance();
+    final enabled = prefs.getBool(_loggingPrefKey) ?? false;
+    if (!enabled) return;
+
+    await SFMCSdkModule.setLogging(LogLevel.debug);
+    if (_mcReady) {
+      await MarketingCloudSdk.enableLogging();
+    }
+    if (mounted) {
+      setState(() => _loggingEnabled = true);
+    }
   }
 
   Future<bool> _initModule(String name, Future<void> Function() init) async {
@@ -92,8 +117,10 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
-  void _onLoggingChanged(bool enabled) {
+  Future<void> _onLoggingChanged(bool enabled) async {
     setState(() => _loggingEnabled = enabled);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_loggingPrefKey, enabled);
   }
 
   @override

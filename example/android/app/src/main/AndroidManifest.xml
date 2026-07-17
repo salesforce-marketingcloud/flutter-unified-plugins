@@ -2,6 +2,22 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.INTERNET"/>
 
+    <!-- Location — required for SFMC geofence (RegionMessageManager.enableGeofenceMessaging)
+         and proximity/beacon messaging. Fine location drives geofence accuracy; background
+         location lets geofence/beacon transitions fire while the app is not in the foreground. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
+
+    <!-- Bluetooth — required for SFMC proximity (beacon) messaging, which scans for BLE
+         beacons via the SDK's bundled AltBeacon service. BLUETOOTH_SCAN / BLUETOOTH_CONNECT
+         cover Android 12+ (API 31); the legacy BLUETOOTH / BLUETOOTH_ADMIN permissions cover
+         API 30 and below. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+
     <application
         android:label="sfmc_example"
         android:name=".MainApplication"

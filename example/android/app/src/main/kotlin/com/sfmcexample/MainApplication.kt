@@ -15,6 +15,7 @@ import com.salesforce.marketingcloud.UrlHandler
 import com.salesforce.marketingcloud.mobileappmessaging.MobileAppMessagingConfig
 import com.salesforce.marketingcloud.pushfeature.config.PushFeatureConfig
 import com.salesforce.marketingcloud.inappmessagingfeature.config.InAppMessagingFeatureConfig
+import com.salesforce.marketingcloud.proximity.ProximityNotificationCustomizationOptions
 import com.salesforce.marketingcloud.pushfeature.notifications.NotificationCustomizationOptions
 import com.salesforce.marketingcloud.pushfeature.notifications.NotificationManager
 import com.salesforce.marketingcloud.pushmodels.NotificationMessage
@@ -49,6 +50,21 @@ class MainApplication : Application() {
                 .setMarketingCloudServerUrl(BuildConfig.MC_SERVER_URL)
                 .setMid(BuildConfig.MC_MID)
                 .setInboxEnabled(true)
+                // Location messaging must be armed at config time — the runtime
+                // MarketingCloudSdk.enableLocation() / enableProximityMessaging()
+                // toggles only take effect if the feature was configured here.
+                // Without setProximityEnabled(true) the SDK logs: "Proximity
+                // messaging configuration is not passed while configuring the SDK.
+                // Messaging will not be enabled."
+                .setGeofencingEnabled(true)
+                .setProximityEnabled(true)
+                // Notification shown when a proximity (beacon) message fires. The
+                // single-arg create() reuses the SDK's default notification channel.
+                .setProximityNotificationOptions(
+                    ProximityNotificationCustomizationOptions.create(
+                        android.R.drawable.ic_dialog_info,
+                    ),
+                )
                 .build(this@MainApplication)
 
             mamModuleConfig = MobileAppMessagingConfig.builder()

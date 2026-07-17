@@ -490,6 +490,132 @@ class MarketingCloudSdk {
     }
     return null;
   }
+
+  // ---------------------------------------------------------------------------
+  // Location
+  // ---------------------------------------------------------------------------
+
+  /// Enables the Location (geofence) feature at runtime. On iOS this flips the
+  /// developer override on `MarketingCloudSdk`; on Android it enables geofence
+  /// messaging via `RegionMessageManager`.
+  ///
+  /// Callers are responsible for requesting the required OS location
+  /// permissions before calling this method.
+  ///
+  /// Example:
+  /// ```dart
+  /// await MarketingCloudSdk.enableLocation();
+  /// final enabled = await MarketingCloudSdk.isLocationEnabled();
+  /// ```
+  ///
+  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages/-region-message-manager/enable-geofence-messaging.html)
+  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)setLocationEnabled:).
+  static Future<void> enableLocation() async {
+    await _channel.invokeMethod('enableLocation');
+  }
+
+  /// Disables the Location (geofence) feature at runtime. On iOS this flips
+  /// the developer override on `MarketingCloudSdk`; on Android it disables
+  /// geofence messaging via `RegionMessageManager`.
+  ///
+  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages/-region-message-manager/disable-geofence-messaging.html)
+  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)setLocationEnabled:).
+  static Future<void> disableLocation() async {
+    await _channel.invokeMethod('disableLocation');
+  }
+
+  /// Reports whether the Location (geofence) feature is enabled.
+  ///
+  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages/-region-message-manager/is-geofence-messaging-enabled.html)
+  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)isLocationEnabled).
+  static Future<bool> isLocationEnabled() async {
+    final result = await _channel.invokeMethod<bool>('isLocationEnabled');
+    return result ?? false;
+  }
+
+  /// Starts location watching (coordinate tracking) via the Marketing Cloud SDK.
+  /// iOS only — no-op on Android (geofence transitions are driven by
+  /// [enableLocation] / [disableLocation] on Android).
+  ///
+  /// See [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)startWatchingLocation).
+  static Future<void> startWatchingLocation() async {
+    await _channel.invokeMethod('startWatchingLocation');
+  }
+
+  /// Stops location watching. iOS only — no-op on Android.
+  ///
+  /// See [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)stopWatchingLocation).
+  static Future<void> stopWatchingLocation() async {
+    await _channel.invokeMethod('stopWatchingLocation');
+  }
+
+  /// Reports whether the SDK is actively watching location. iOS only —
+  /// resolves `false` on Android.
+  ///
+  /// See [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)watchingLocation).
+  static Future<bool> isWatchingLocation() async {
+    final result = await _channel.invokeMethod<bool>('isWatchingLocation');
+    return result ?? false;
+  }
+
+  /// Returns the last known device location as reported by the native SDK.
+  /// iOS surfaces the raw `[String: String]` dictionary (typically with
+  /// `latitude` and `longitude` keys). Resolves `null` on Android and when
+  /// no location has yet been captured.
+  ///
+  /// Example:
+  /// ```dart
+  /// final location = await MarketingCloudSdk.getLastKnownLocation();
+  /// if (location != null) {
+  ///   final lat = location['latitude'];
+  ///   final lng = location['longitude'];
+  ///   debugPrint('Last known: $lat, $lng');
+  /// }
+  /// ```
+  ///
+  /// See [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)lastKnownLocation).
+  static Future<Map<String, String>?> getLastKnownLocation() async {
+    final result = await _channel.invokeMethod('getLastKnownLocation');
+    if (result is! Map) return null;
+    return result.map((k, v) => MapEntry(k.toString(), v?.toString() ?? ''));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Proximity
+  // ---------------------------------------------------------------------------
+
+  /// Enables proximity (beacon) messaging. Android-only capability — no-op on
+  /// iOS (the iOS SDK does not expose a proximity API). Requires
+  /// `ACCESS_FINE_LOCATION` and `ACCESS_BACKGROUND_LOCATION` on Android.
+  ///
+  /// Example:
+  /// ```dart
+  /// await MarketingCloudSdk.enableProximityMessaging();
+  /// final enabled = await MarketingCloudSdk.isProximityMessagingEnabled();
+  /// ```
+  ///
+  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages/-region-message-manager/enable-proximity-messaging.html).
+  static Future<void> enableProximityMessaging() async {
+    await _channel.invokeMethod('enableProximityMessaging');
+  }
+
+  /// Disables proximity (beacon) messaging. Android-only capability — no-op on
+  /// iOS.
+  ///
+  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages/-region-message-manager/disable-proximity-messaging.html).
+  static Future<void> disableProximityMessaging() async {
+    await _channel.invokeMethod('disableProximityMessaging');
+  }
+
+  /// Reports whether proximity (beacon) messaging is enabled. Android-only
+  /// capability — resolves `false` on iOS.
+  ///
+  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages/-region-message-manager/is-proximity-messaging-enabled.html).
+  static Future<bool> isProximityMessagingEnabled() async {
+    final result =
+        await _channel.invokeMethod<bool>('isProximityMessagingEnabled');
+    return result ?? false;
+  }
 }
 
 /// Observes app lifecycle and releases [MarketingCloudSdk]'s cached stream and

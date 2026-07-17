@@ -101,8 +101,20 @@ public class SfmcMamPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
 
     private func handleIsAnalyticsEnabled(_ result: @escaping FlutterResult) {
         MobileAppMessaging.requestSdk { mam in
-            let enabled = mam?.isAnalyticsEnabled() ?? false
+            guard let mam = mam else { return Self.sdkNotReady(result) }
+            let enabled = mam.isAnalyticsEnabled()
             DispatchQueue.main.async { result(enabled) }
+        }
+    }
+
+    /// Dispatches an `SDK_NOT_READY` FlutterError to main. Used by getters that
+    /// cannot supply a sensible fallback when the native SDK is nil.
+    private static func sdkNotReady(_ result: @escaping FlutterResult) {
+        DispatchQueue.main.async {
+            result(FlutterError(
+                code: "SDK_NOT_READY",
+                message: "MobileAppMessaging SDK is not initialized",
+                details: nil))
         }
     }
 

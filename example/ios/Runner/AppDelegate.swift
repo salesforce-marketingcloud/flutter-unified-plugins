@@ -11,7 +11,6 @@ import MobileAppMessagingSDK
 @objc class AppDelegate: FlutterAppDelegate {
 
     // MARK: - SDK Credentials
-    // Configure these values via environment variables or a gitignored SFMCCredentials.xcconfig file.
     // See README for setup instructions.
     let appID = "YOUR_MC_APP_ID"
     let accessToken = "YOUR_MC_ACCESS_TOKEN"
@@ -37,7 +36,27 @@ import MobileAppMessagingSDK
     ) -> Bool {
         GeneratedPluginRegistrant.register(with: self)
         configureSFMCSdk()
+
+        // Lets iOS wake the app via performFetchWithCompletionHandler so the
+        // MarketingCloudSDK can refresh location/proximity messages in the
+        // background (at most once per day). Only meaningful when location is
+        // enabled in the SDK config; also requires UIBackgroundModes → fetch.
+        if UIApplication.shared.backgroundRefreshStatus == .available {
+            UIApplication.shared.setMinimumBackgroundFetchInterval(
+                UIApplication.backgroundFetchIntervalMinimum
+            )
+        }
+
         return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    }
+
+    override func application(
+        _ application: UIApplication,
+        performFetchWithCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        MarketingCloudSdk.requestSdk { mp in
+            completionHandler(mp == nil ? .failed : .newData)
+        }
     }
 
     override func applicationProtectedDataDidBecomeAvailable(_ application: UIApplication) {

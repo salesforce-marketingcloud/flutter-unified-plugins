@@ -21,6 +21,21 @@ Android: no additional steps — Gradle resolves the dependency automatically.
 - **iOS** — initialize in your `AppDelegate.swift` via `SFMCSdk.initializeSdk(...)`. See the [iOS SDK Integration Guide](https://developer.salesforce.com/docs/marketing/mobile-unified-sdk/guide/ios-sdk-integration.html).
 - Configure Firebase (Android) and APNs (iOS) credentials before push will deliver.
 
+#### Location & proximity — config-time arming
+
+The runtime toggles below (`enableLocation()`, `enableProximityMessaging()`) only work if the feature is armed **at SDK-configuration time**. Skipping this step means the runtime calls appear to succeed but no geofence transitions or beacon detections ever fire (the native SDK only logs a warning).
+
+- **Android** — in `MarketingCloudConfig.builder()`:
+  ```kotlin
+  .setGeofencingEnabled(true)        // required for enableLocation()
+  .setProximityEnabled(true)         // required for enableProximityMessaging()
+  .setProximityNotificationOptions(
+      ProximityNotificationCustomizationOptions.create(iconResId),
+  )
+  ```
+  Also declare `ACCESS_FINE_LOCATION`, `ACCESS_BACKGROUND_LOCATION`, `BLUETOOTH_SCAN`, and `BLUETOOTH_CONNECT` in `AndroidManifest.xml`, and request them at runtime.
+- **iOS** — in `MarketingCloudSdkConfigBuilder`, call `.setLocationEnabled(true)`. Add `NSLocationWhenInUseUsageDescription`, `NSLocationAlwaysAndWhenInUseUsageDescription`, and `UIBackgroundModes → location` to `Info.plist`. Proximity (beacon) messaging is Android-only.
+
 ## Usage
 
 ```dart
@@ -42,6 +57,12 @@ final tags = await MarketingCloudSdk.getTags();
 // Device identity
 final deviceId = await MarketingCloudSdk.getDeviceId();
 final contactKey = await MarketingCloudSdk.getContactKey();
+
+// Location & proximity
+await MarketingCloudSdk.enableLocation();
+await MarketingCloudSdk.startWatchingLocation(); // iOS only
+final lastLocation = await MarketingCloudSdk.getLastKnownLocation();
+await MarketingCloudSdk.enableProximityMessaging(); // Android only
 
 // Registration callback
 await MarketingCloudSdk.setRegistrationCallback();
@@ -97,6 +118,16 @@ await MarketingCloudSdk.unsetRegistrationCallback();
 | `unsetRegistrationCallback()` | `Future<void>` | Stop receiving registration change events |
 | `registerInboxResponseListener(listener)` | `Future<void>` | Register for inbox message changes |
 | `unregisterInboxResponseListener(listener)` | `Future<void>` | Unregister inbox listener |
+| `enableLocation()` | `Future<void>` | Enable Location (geofence) messaging |
+| `disableLocation()` | `Future<void>` | Disable Location (geofence) messaging |
+| `isLocationEnabled()` | `Future<bool>` | Check whether Location (geofence) messaging is enabled |
+| `startWatchingLocation()` | `Future<void>` | Start location watching (iOS only — no-op on Android) |
+| `stopWatchingLocation()` | `Future<void>` | Stop location watching (iOS only — no-op on Android) |
+| `isWatchingLocation()` | `Future<bool>` | Check whether SDK is watching location (iOS only — always `false` on Android) |
+| `getLastKnownLocation()` | `Future<Map<String, String>?>` | Last known device location (iOS only — always `null` on Android) |
+| `enableProximityMessaging()` | `Future<void>` | Enable proximity (beacon) messaging (Android only — no-op on iOS) |
+| `disableProximityMessaging()` | `Future<void>` | Disable proximity (beacon) messaging (Android only — no-op on iOS) |
+| `isProximityMessagingEnabled()` | `Future<bool>` | Check whether proximity messaging is enabled (Android only — always `false` on iOS) |
 
 ### Streams
 
