@@ -27,7 +27,7 @@
 // POSSIBILITY OF SUCH DAMAGE.
 
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
+import 'package:sfmc_core/sfmc_core.dart';
 
 /// Flutter bridge for the Salesforce MobileAppMessaging SDK.
 class MobileAppMessaging {
@@ -35,26 +35,21 @@ class MobileAppMessaging {
       MethodChannel('sfmc/mobileappmessaging');
   static const EventChannel _eventChannel = EventChannel('sfmc/mam_events');
   static Stream<Map<String, dynamic>>? _registrationStream;
-  static _MamLifecycleObserver? _lifecycleObserver;
+  static SfmcDetachHandle? _detachHandle;
 
   /// Registers a lifecycle observer (once) so the cached registration stream is
   /// released when the app is detached, avoiding leaks and stale listeners
   /// across the Flutter engine lifecycle (e.g. add-to-app re-attach).
   static void _ensureLifecycleObserver() {
-    if (_lifecycleObserver != null) return;
-    final observer = _MamLifecycleObserver();
-    WidgetsBinding.instance.addObserver(observer);
-    _lifecycleObserver = observer;
+    _detachHandle ??= registerDetachGuard(_disposeLifecycle);
   }
 
   /// Releases the cached registration stream. Invoked when the app is detached
   /// from the engine.
-  static void _disposeLifecycle() {
+  static Future<void> _disposeLifecycle() async {
     _registrationStream = null;
-    if (_lifecycleObserver != null) {
-      WidgetsBinding.instance.removeObserver(_lifecycleObserver!);
-      _lifecycleObserver = null;
-    }
+    _detachHandle?.cancel();
+    _detachHandle = null;
   }
 
   /// Requests the MobileAppMessaging SDK module. Call this before using any
@@ -120,16 +115,5 @@ class MobileAppMessaging {
         .receiveBroadcastStream()
         .map((event) => Map<String, dynamic>.from(event as Map));
     return _registrationStream!;
-  }
-}
-
-/// Observes app lifecycle and releases [MobileAppMessaging]'s cached stream
-/// when the app is detached from the engine.
-class _MamLifecycleObserver with WidgetsBindingObserver {
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.detached) {
-      MobileAppMessaging._disposeLifecycle();
-    }
   }
 }

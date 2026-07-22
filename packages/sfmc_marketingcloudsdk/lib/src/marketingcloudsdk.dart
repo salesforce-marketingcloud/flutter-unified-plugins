@@ -27,7 +27,6 @@
 // POSSIBILITY OF SUCH DAMAGE.
 
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:sfmc_core/sfmc_core.dart';
 
 import 'types.dart';
@@ -43,17 +42,13 @@ class MarketingCloudSdk {
   static Stream<Map<String, dynamic>>? _registrationStream;
   static final List<InboxResponseListener> _inboxResponseListeners = [];
   static bool _inboxHandlerRegistered = false;
-  static _McLifecycleObserver? _lifecycleObserver;
+  static SfmcDetachHandle? _detachHandle;
 
   /// Registers a lifecycle observer (once) so cached streams and listeners are
   /// released when the app is detached, avoiding leaks and stale listeners
   /// across the Flutter engine lifecycle (e.g. add-to-app re-attach).
   static void _ensureLifecycleObserver() {
-    if (_lifecycleObserver != null) return;
-    final binding = WidgetsBinding.instance;
-    final observer = _McLifecycleObserver();
-    binding.addObserver(observer);
-    _lifecycleObserver = observer;
+    _detachHandle ??= registerDetachGuard(_disposeLifecycle);
   }
 
   /// Releases cached streams, listeners and native handler registration.
@@ -68,10 +63,8 @@ class MarketingCloudSdk {
         await _channel.invokeMethod('unregisterInboxResponseListener');
       }
     }
-    if (_lifecycleObserver != null) {
-      WidgetsBinding.instance.removeObserver(_lifecycleObserver!);
-      _lifecycleObserver = null;
-    }
+    _detachHandle?.cancel();
+    _detachHandle = null;
   }
 
   /// Requests the MarketingCloudSDK module. Call this before using any other
@@ -615,16 +608,5 @@ class MarketingCloudSdk {
     final result =
         await _channel.invokeMethod<bool>('isProximityMessagingEnabled');
     return result ?? false;
-  }
-}
-
-/// Observes app lifecycle and releases [MarketingCloudSdk]'s cached stream and
-/// listeners when the app is detached from the engine.
-class _McLifecycleObserver with WidgetsBindingObserver {
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.detached) {
-      MarketingCloudSdk._disposeLifecycle();
-    }
   }
 }
