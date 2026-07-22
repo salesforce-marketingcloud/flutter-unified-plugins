@@ -48,6 +48,17 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     @Volatile private var inboxResponseListener: com.salesforce.marketingcloud.messages.inbox.InboxMessageManager.InboxResponseListener? = null
     @Volatile private var flutterTagAdded = false
 
+    companion object {
+        /** Returned when a required method-call argument is missing. */
+        private const val INVALID_ARGS = "INVALID_ARGS"
+
+        /** Returned when a geofence (location) region-manager call throws. */
+        private const val LOCATION_ERROR = "LOCATION_ERROR"
+
+        /** Returned when a proximity (beacon) region-manager call throws. */
+        private const val PROXIMITY_ERROR = "PROXIMITY_ERROR"
+    }
+
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel = MethodChannel(binding.binaryMessenger, "sfmc/marketingcloudsdk")
         channel.setMethodCallHandler(this)
@@ -168,7 +179,7 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private inline fun <reified T> requireArg(call: MethodCall, key: String, result: MethodChannel.Result): T? {
         val value = call.argument<T>(key)
         if (value == null) {
-            result.error("INVALID_ARGS", "$key is required", null)
+            result.error(INVALID_ARGS, "$key is required", null)
         }
         return value
     }
@@ -495,22 +506,44 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleEnableLocation(result: MethodChannel.Result) {
         MarketingCloudSdk.requestSdk { sdk ->
-            sdk.getRegionMessageManager().enableGeofenceMessaging()
-            mainHandler.post { result.success(null) }
+            // getRegionMessageManager()/enableGeofenceMessaging() can throw when
+            // geofencing is unconfigured (e.g. Google Play Services or AltBeacon
+            // missing). Without this guard the callback would unwind before
+            // result.success and the Dart Future would hang with no error.
+            try {
+                sdk.getRegionMessageManager().enableGeofenceMessaging()
+                mainHandler.post { result.success(null) }
+            } catch (t: Throwable) {
+                mainHandler.post {
+                    result.error(LOCATION_ERROR, "Failed to enable geofence messaging: ${t.message}", null)
+                }
+            }
         }
     }
 
     private fun handleDisableLocation(result: MethodChannel.Result) {
         MarketingCloudSdk.requestSdk { sdk ->
-            sdk.getRegionMessageManager().disableGeofenceMessaging()
-            mainHandler.post { result.success(null) }
+            try {
+                sdk.getRegionMessageManager().disableGeofenceMessaging()
+                mainHandler.post { result.success(null) }
+            } catch (t: Throwable) {
+                mainHandler.post {
+                    result.error(LOCATION_ERROR, "Failed to disable geofence messaging: ${t.message}", null)
+                }
+            }
         }
     }
 
     private fun handleIsLocationEnabled(result: MethodChannel.Result) {
         MarketingCloudSdk.requestSdk { sdk ->
-            val enabled = sdk.getRegionMessageManager().isGeofenceMessagingEnabled()
-            mainHandler.post { result.success(enabled) }
+            try {
+                val enabled = sdk.getRegionMessageManager().isGeofenceMessagingEnabled()
+                mainHandler.post { result.success(enabled) }
+            } catch (t: Throwable) {
+                mainHandler.post {
+                    result.error(LOCATION_ERROR, "Failed to read geofence messaging state: ${t.message}", null)
+                }
+            }
         }
     }
 
@@ -520,22 +553,43 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun handleEnableProximityMessaging(result: MethodChannel.Result) {
         MarketingCloudSdk.requestSdk { sdk ->
-            sdk.getRegionMessageManager().enableProximityMessaging()
-            mainHandler.post { result.success(null) }
+            // See handleEnableLocation: guard the manager call so a throw (e.g.
+            // AltBeacon/Play Services unconfigured) rejects the Dart Future
+            // instead of leaving it hanging.
+            try {
+                sdk.getRegionMessageManager().enableProximityMessaging()
+                mainHandler.post { result.success(null) }
+            } catch (t: Throwable) {
+                mainHandler.post {
+                    result.error(PROXIMITY_ERROR, "Failed to enable proximity messaging: ${t.message}", null)
+                }
+            }
         }
     }
 
     private fun handleDisableProximityMessaging(result: MethodChannel.Result) {
         MarketingCloudSdk.requestSdk { sdk ->
-            sdk.getRegionMessageManager().disableProximityMessaging()
-            mainHandler.post { result.success(null) }
+            try {
+                sdk.getRegionMessageManager().disableProximityMessaging()
+                mainHandler.post { result.success(null) }
+            } catch (t: Throwable) {
+                mainHandler.post {
+                    result.error(PROXIMITY_ERROR, "Failed to disable proximity messaging: ${t.message}", null)
+                }
+            }
         }
     }
 
     private fun handleIsProximityMessagingEnabled(result: MethodChannel.Result) {
         MarketingCloudSdk.requestSdk { sdk ->
-            val enabled = sdk.getRegionMessageManager().isProximityMessagingEnabled()
-            mainHandler.post { result.success(enabled) }
+            try {
+                val enabled = sdk.getRegionMessageManager().isProximityMessagingEnabled()
+                mainHandler.post { result.success(enabled) }
+            } catch (t: Throwable) {
+                mainHandler.post {
+                    result.error(PROXIMITY_ERROR, "Failed to read proximity messaging state: ${t.message}", null)
+                }
+            }
         }
     }
 

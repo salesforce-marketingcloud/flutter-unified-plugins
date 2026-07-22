@@ -501,6 +501,11 @@ class MarketingCloudSdk {
   /// final enabled = await MarketingCloudSdk.isLocationEnabled();
   /// ```
   ///
+  /// Throws a [PlatformException] (code `LOCATION_ERROR`) on Android if the
+  /// native region manager fails to enable geofence messaging — for example
+  /// when geofencing is unconfigured (Google Play Services or AltBeacon
+  /// missing).
+  ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages/-region-message-manager/enable-geofence-messaging.html)
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)setLocationEnabled:).
   static Future<void> enableLocation() async {
@@ -511,6 +516,9 @@ class MarketingCloudSdk {
   /// the developer override on `MarketingCloudSdk`; on Android it disables
   /// geofence messaging via `RegionMessageManager`.
   ///
+  /// Throws a [PlatformException] (code `LOCATION_ERROR`) on Android if the
+  /// native region manager fails to disable geofence messaging.
+  ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages/-region-message-manager/disable-geofence-messaging.html)
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)setLocationEnabled:).
   static Future<void> disableLocation() async {
@@ -518,6 +526,9 @@ class MarketingCloudSdk {
   }
 
   /// Reports whether the Location (geofence) feature is enabled.
+  ///
+  /// Throws a [PlatformException] (code `LOCATION_ERROR`) on Android if the
+  /// native region manager fails to read the geofence messaging state.
   ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages/-region-message-manager/is-geofence-messaging-enabled.html)
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)isLocationEnabled).
@@ -587,6 +598,10 @@ class MarketingCloudSdk {
   /// final enabled = await MarketingCloudSdk.isProximityMessagingEnabled();
   /// ```
   ///
+  /// Throws a [PlatformException] (code `PROXIMITY_ERROR`) on Android if the
+  /// native region manager fails to enable proximity messaging — for example
+  /// when AltBeacon or Google Play Services is unconfigured.
+  ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages/-region-message-manager/enable-proximity-messaging.html).
   static Future<void> enableProximityMessaging() async {
     await _channel.invokeMethod('enableProximityMessaging');
@@ -595,6 +610,9 @@ class MarketingCloudSdk {
   /// Disables proximity (beacon) messaging. Android-only capability — no-op on
   /// iOS.
   ///
+  /// Throws a [PlatformException] (code `PROXIMITY_ERROR`) on Android if the
+  /// native region manager fails to disable proximity messaging.
+  ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages/-region-message-manager/disable-proximity-messaging.html).
   static Future<void> disableProximityMessaging() async {
     await _channel.invokeMethod('disableProximityMessaging');
@@ -602,6 +620,9 @@ class MarketingCloudSdk {
 
   /// Reports whether proximity (beacon) messaging is enabled. Android-only
   /// capability — resolves `false` on iOS.
+  ///
+  /// Throws a [PlatformException] (code `PROXIMITY_ERROR`) on Android if the
+  /// native region manager fails to read the proximity messaging state.
   ///
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages/-region-message-manager/is-proximity-messaging-enabled.html).
   static Future<bool> isProximityMessagingEnabled() async {
