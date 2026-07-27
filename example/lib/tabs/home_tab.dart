@@ -501,7 +501,8 @@ class _HomeTabState extends State<HomeTab> {
   // hours, A/B bucket, etc.).
   bool _shouldShowInAppMessage(InAppMessage message) {
     final id = message.id;
-    final show = _iamAllowedMessageIds.isEmpty || _iamAllowedMessageIds.contains(id);
+    final show =
+        _iamAllowedMessageIds.isEmpty || _iamAllowedMessageIds.contains(id);
     final title = message.title ?? '(untitled)';
     _logIamEvent('decision: "$title" ($id) -> ${show ? "show" : "hide"}');
     return show;

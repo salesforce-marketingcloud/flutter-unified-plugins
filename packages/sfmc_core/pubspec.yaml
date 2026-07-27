@@ -23,6 +23,8 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  sfmc_test_utils:
+    path: ../sfmc_test_utils
 
 flutter:
   plugin:

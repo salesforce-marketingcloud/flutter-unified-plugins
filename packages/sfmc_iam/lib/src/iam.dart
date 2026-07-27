@@ -352,8 +352,8 @@ class IamModule {
       _methodCallHandlerSet = false;
       _channel.setMethodCallHandler(null);
     }
-    await _channel
-        .invokeMethod('setInAppMessageDecisionEnabled', {'enabled': handler != null});
+    await _channel.invokeMethod(
+        'setInAppMessageDecisionEnabled', {'enabled': handler != null});
   }
 
   /// Dispatches calls the native side makes back into Dart. Currently only
@@ -365,7 +365,8 @@ class IamModule {
   static Future<dynamic> _handleNativeCall(MethodCall call) async {
     if (call.method == 'onShouldShowInAppMessage') {
       final handler = _decisionHandler;
-      if (handler == null) return true;  // Fail-open: show message if handler is gone
+      if (handler == null)
+        return true; // Fail-open: show message if handler is gone
       final message = InAppMessage.fromMap(
           Map<String, dynamic>.from(call.arguments as Map));
       return await handler(message);
@@ -396,8 +397,8 @@ class IamModule {
   static Stream<InAppMessageEvent> get inAppMessageEvents {
     _ensureLifecycleObserver();
     _inAppMessageEvents ??= _eventChannel.receiveBroadcastStream().map(
-        (event) => InAppMessageEvent.fromMap(
-            Map<String, dynamic>.from(event as Map)));
+        (event) =>
+            InAppMessageEvent.fromMap(Map<String, dynamic>.from(event as Map)));
     return _inAppMessageEvents!;
   }
 
@@ -423,6 +424,17 @@ class IamModule {
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/inappmessagingfeaturemodule/com.salesforce.marketingcloud.inappmessagingfeature/-in-app-message-manager/set-status-bar-color.html).
   static Future<void> setStatusBarColor(int colorArgb) async {
     await _channel.invokeMethod('setStatusBarColor', {'color': colorArgb});
+  }
+
+  /// Resets all cached state between tests: the cached [inAppMessageEvents]
+  /// stream, the decision handler, the channel's method-call handler
+  /// registration, and the lifecycle observer. Delegates to the same
+  /// teardown the SDK runs on app detach ([_disposeLifecycle]), so tests
+  /// exercise the identical cleanup path production relies on. Not part of
+  /// the public API surface — for test isolation only.
+  @visibleForTesting
+  static void resetForTesting() {
+    _disposeLifecycle();
   }
 }
 

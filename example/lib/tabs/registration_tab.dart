@@ -211,14 +211,17 @@ class _RegistrationTabState extends State<RegistrationTab> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  FilledButton(onPressed: _setSignedString, child: const Text('Set')),
+                  FilledButton(
+                      onPressed: _setSignedString, child: const Text('Set')),
                 ],
               ),
             ),
             if (_currentSignedString != null)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: OutlinedButton(onPressed: _clearSignedString, child: const Text('Clear')),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: OutlinedButton(
+                    onPressed: _clearSignedString, child: const Text('Clear')),
               ),
           ]),
         _section('Party Identification', [

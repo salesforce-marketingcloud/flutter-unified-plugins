@@ -27,6 +27,7 @@
 // POSSIBILITY OF SUCH DAMAGE.
 
 import 'package:flutter/services.dart';
+import 'package:meta/meta.dart';
 
 /// Flutter bridge for SFMC Push notifications.
 class PushModule {
@@ -80,5 +81,14 @@ class PushModule {
     _pushTokenStream ??=
         _eventChannel.receiveBroadcastStream().map((event) => event as String?);
     return _pushTokenStream!;
+  }
+
+  /// Resets cached state between tests so each test observes a fresh
+  /// [pushTokenStream] subscription rather than the previous test's cached
+  /// stream/mock. Not part of the public API surface — for test isolation
+  /// only.
+  @visibleForTesting
+  static void resetForTesting() {
+    _pushTokenStream = null;
   }
 }

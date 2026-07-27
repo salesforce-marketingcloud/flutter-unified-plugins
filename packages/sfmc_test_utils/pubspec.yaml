@@ -1,0 +1,17 @@
+name: sfmc_test_utils
+description: Shared test helpers (channel mocking, native-call simulation) for the SFMC Flutter plugin packages. Not published.
+version: 0.0.1
+publish_to: 'none'
+
+environment:
+  sdk: ">=3.0.6 <4.0.0"
+  flutter: ">=3.3.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^6.0.0

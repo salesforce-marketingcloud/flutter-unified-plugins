@@ -27,6 +27,7 @@
 // POSSIBILITY OF SUCH DAMAGE.
 
 import 'package:flutter/services.dart';
+import 'package:meta/meta.dart';
 import 'package:sfmc_core/sfmc_core.dart';
 
 import 'types.dart';
@@ -313,7 +314,8 @@ class MarketingCloudSdk {
   /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.registration/-registration-manager/-editor/set-signed-string.html)
   /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)setSignedString:).
   static Future<void> setSignedString(String? signedString) async {
-    await _channel.invokeMethod('setSignedString', {'signedString': signedString});
+    await _channel
+        .invokeMethod('setSignedString', {'signedString': signedString});
   }
 
   /// Returns the signed string currently set on the device.
@@ -629,5 +631,26 @@ class MarketingCloudSdk {
     final result =
         await _channel.invokeMethod<bool>('isProximityMessagingEnabled');
     return result ?? false;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Test isolation
+  // ---------------------------------------------------------------------------
+
+  /// Resets all cached state between tests: the cached [registrationEvents]
+  /// stream, registered inbox-response listeners, the inbox native-handler
+  /// registration flag, the channel's method-call handler, and the
+  /// detach-guard registration. Without this, state registered by one test
+  /// (e.g. an inbox listener or a mocked `setMethodCallHandler`) leaks into
+  /// every later test in the same process. Not part of the public API
+  /// surface — for test isolation only.
+  @visibleForTesting
+  static void resetForTesting() {
+    _registrationStream = null;
+    _inboxResponseListeners.clear();
+    _inboxHandlerRegistered = false;
+    _channel.setMethodCallHandler(null);
+    _detachHandle?.cancel();
+    _detachHandle = null;
   }
 }

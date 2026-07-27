@@ -27,6 +27,7 @@
 // POSSIBILITY OF SUCH DAMAGE.
 
 import 'package:flutter/services.dart';
+import 'package:meta/meta.dart';
 import 'package:sfmc_core/sfmc_core.dart';
 
 /// Flutter bridge for the Salesforce MobileAppMessaging SDK.
@@ -115,5 +116,17 @@ class MobileAppMessaging {
         .receiveBroadcastStream()
         .map((event) => Map<String, dynamic>.from(event as Map));
     return _registrationStream!;
+  }
+
+  /// Resets cached state between tests: the cached [registrationEvents]
+  /// stream and the detach-guard registration. Without this, a test that
+  /// subscribes to [registrationEvents] pollutes every later test in the
+  /// same process with a stream bound to that test's mock. Not part of the
+  /// public API surface — for test isolation only.
+  @visibleForTesting
+  static void resetForTesting() {
+    _registrationStream = null;
+    _detachHandle?.cancel();
+    _detachHandle = null;
   }
 }
