@@ -131,8 +131,9 @@ class InboxTabState extends State<InboxTab> {
         content: const Text('Mark all inbox messages as deleted?'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
@@ -163,8 +164,10 @@ class InboxTabState extends State<InboxTab> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Message Detail',
-                      style: Theme.of(context).textTheme.titleLarge),
+                  Text(
+                    'Message Detail',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                   IconButton(
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.pop(ctx),
@@ -243,15 +246,21 @@ class InboxTabState extends State<InboxTab> {
           child: SegmentedButton<InboxFilter>(
             segments: [
               ButtonSegment(
-                  value: InboxFilter.all, label: Text('All ($_totalCount)')),
+                value: InboxFilter.all,
+                label: Text('All ($_totalCount)'),
+              ),
               ButtonSegment(
-                  value: InboxFilter.unread,
-                  label: Text('Unread ($_unreadCount)')),
+                value: InboxFilter.unread,
+                label: Text('Unread ($_unreadCount)'),
+              ),
               ButtonSegment(
-                  value: InboxFilter.read, label: Text('Read ($_readCount)')),
+                value: InboxFilter.read,
+                label: Text('Read ($_readCount)'),
+              ),
               ButtonSegment(
-                  value: InboxFilter.deleted,
-                  label: Text('Del ($_deletedCount)')),
+                value: InboxFilter.deleted,
+                label: Text('Del ($_deletedCount)'),
+              ),
             ],
             selected: {_filter},
             onSelectionChanged: (selected) {
@@ -293,9 +302,9 @@ class InboxTabState extends State<InboxTab> {
                           title: Text(
                             msg.subject ?? msg.title ?? 'No subject',
                             style: TextStyle(
-                                fontWeight: isRead
-                                    ? FontWeight.normal
-                                    : FontWeight.bold),
+                              fontWeight:
+                                  isRead ? FontWeight.normal : FontWeight.bold,
+                            ),
                           ),
                           subtitle: Text(
                             msg.alert ?? '',

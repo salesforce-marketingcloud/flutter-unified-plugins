@@ -81,7 +81,8 @@ class _HomeTabState extends State<HomeTab> {
           break;
         case InAppMessageEventType.didShow:
           _logIamEvent(
-              'didShow: "$title" (${m.id}) buttons=[$buttons] media=${m.media?.url ?? '-'}');
+            'didShow: "$title" (${m.id}) buttons=[$buttons] media=${m.media?.url ?? '-'}',
+          );
           break;
         case InAppMessageEventType.didClose:
           // didClose also carries an action on the native side (e.g. button
@@ -228,11 +229,13 @@ class _HomeTabState extends State<HomeTab> {
           content: Text(blockedMessage),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
             FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Open Settings')),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Open Settings'),
+            ),
           ],
         ),
       );
@@ -371,20 +374,25 @@ class _HomeTabState extends State<HomeTab> {
                 TextField(
                   controller: nameController,
                   decoration: const InputDecoration(
-                      labelText: 'Event Name', border: OutlineInputBorder()),
+                    labelText: 'Event Name',
+                    border: OutlineInputBorder(),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: keyController,
                   decoration: const InputDecoration(
-                      labelText: 'Attribute Key', border: OutlineInputBorder()),
+                    labelText: 'Attribute Key',
+                    border: OutlineInputBorder(),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: valueController,
                   decoration: const InputDecoration(
-                      labelText: 'Attribute Value',
-                      border: OutlineInputBorder()),
+                    labelText: 'Attribute Value',
+                    border: OutlineInputBorder(),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Align(
@@ -405,16 +413,18 @@ class _HomeTabState extends State<HomeTab> {
                 ),
                 if (attributes.isNotEmpty) ...[
                   const Divider(),
-                  ...attributes.entries.map((e) => ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text('${e.key}: ${e.value}'),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.close, size: 18),
-                          onPressed: () =>
-                              setDialogState(() => attributes.remove(e.key)),
-                        ),
-                      )),
+                  ...attributes.entries.map(
+                    (e) => ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('${e.key}: ${e.value}'),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.close, size: 18),
+                        onPressed: () =>
+                            setDialogState(() => attributes.remove(e.key)),
+                      ),
+                    ),
+                  ),
                 ],
                 SwitchListTile(
                   title: const Text('Send Immediate'),
@@ -427,8 +437,9 @@ class _HomeTabState extends State<HomeTab> {
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
             FilledButton(
               onPressed: () async {
                 final name = nameController.text.trim();
@@ -450,9 +461,12 @@ class _HomeTabState extends State<HomeTab> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                        content: Text(sendImmediate
+                      content: Text(
+                        sendImmediate
                             ? 'Event sent immediately'
-                            : 'Event tracked')),
+                            : 'Event tracked',
+                      ),
+                    ),
                   );
                 }
               },
@@ -467,9 +481,9 @@ class _HomeTabState extends State<HomeTab> {
   Future<void> _flushEvents() async {
     await SFMCSdkModule.flush();
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Events flushed')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Events flushed')));
     }
   }
 
@@ -485,7 +499,8 @@ class _HomeTabState extends State<HomeTab> {
 
   Future<void> _toggleDecisionMode(bool enabled) async {
     await IamModule.setInAppMessageDecisionHandler(
-        enabled ? _shouldShowInAppMessage : null);
+      enabled ? _shouldShowInAppMessage : null,
+    );
     setState(() => _iamDecisionMode = enabled);
   }
 
@@ -510,9 +525,9 @@ class _HomeTabState extends State<HomeTab> {
 
   void _copyToClipboard(String value, String label) {
     Clipboard.setData(ClipboardData(text: value));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$label copied')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('$label copied')));
   }
 
   @override
@@ -542,11 +557,12 @@ class _HomeTabState extends State<HomeTab> {
           _copyableTile('MC Device ID', _deviceId ?? 'Loading...'),
           _copyableTile('MAM Device ID', _mamDeviceId ?? 'N/A'),
           _copyableTile(
-              'Push Token',
-              _pushToken != null
-                  ? '${_pushToken!.substring(0, _pushToken!.length > 16 ? 16 : _pushToken!.length)}…'
-                  : 'Not available',
-              fullValue: _pushToken),
+            'Push Token',
+            _pushToken != null
+                ? '${_pushToken!.substring(0, _pushToken!.length > 16 ? 16 : _pushToken!.length)}…'
+                : 'Not available',
+            fullValue: _pushToken,
+          ),
         ]),
         _section('Push Notifications', [
           SwitchListTile(
@@ -715,8 +731,11 @@ class _HomeTabState extends State<HomeTab> {
         !copyValue.startsWith('Not');
     return ListTile(
       title: Text(label),
-      subtitle:
-          Text(displayValue, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        displayValue,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       onTap: canCopy ? () => _copyToClipboard(copyValue, label) : null,
       trailing: canCopy ? const Icon(Icons.copy, size: 18) : null,
     );

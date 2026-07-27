@@ -7,6 +7,13 @@ packages:
 command:
   bootstrap:
     runPubGetInParallel: true
+    hooks:
+      post: |
+        if command -v lefthook >/dev/null 2>&1; then
+          lefthook install
+        else
+          echo "⚠️  lefthook not found — pre-commit hooks not installed. Install with: brew install lefthook, then run 'lefthook install'."
+        fi
 
 scripts:
   analyze:

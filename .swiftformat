@@ -1,0 +1,17 @@
+# SwiftFormat config for the SFMC unified Flutter plugins.
+# Matched to .clang-format so Swift and ObjC stay visually consistent.
+
+--indent 4
+--maxwidth 100
+--swiftversion 5.0
+
+--self remove
+--stripunusedargs closure-only
+--commas inline
+--semicolons never
+--trimwhitespace always
+--wraparguments before-first
+--wrapparameters before-first
+--wrapcollections before-first
+
+--exclude Pods,build,DerivedData,.dart_tool,.symlinks

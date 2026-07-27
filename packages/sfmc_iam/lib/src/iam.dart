@@ -365,8 +365,9 @@ class IamModule {
   static Future<dynamic> _handleNativeCall(MethodCall call) async {
     if (call.method == 'onShouldShowInAppMessage') {
       final handler = _decisionHandler;
-      if (handler == null)
+      if (handler == null) {
         return true; // Fail-open: show message if handler is gone
+      }
       final message = InAppMessage.fromMap(
           Map<String, dynamic>.from(call.arguments as Map));
       return await handler(message);

@@ -1,0 +1,48 @@
+# lefthook pre-commit hooks for the SFMC unified Flutter plugins.
+#
+# Install once with `lefthook install` (run automatically after `melos bootstrap`).
+# Native formatters (ktlint, swiftformat, clang-format) are optional local tools:
+# if a binary is missing, the corresponding command prints a Homebrew install hint
+# and is skipped rather than failing the commit. See CONTRIBUTING.md.
+pre-commit:
+  parallel: true
+  commands:
+    # Only `dart format` runs per-file here: it is safe on individual files and
+    # the results are re-staged. `dart analyze` is intentionally NOT run per
+    # staged file — analyzing isolated files lacks package context (pubspec
+    # resolution, cross-file analysis) and yields false positives/negatives.
+    # Package-level analysis is enforced by `melos run analyze` in CI instead.
+    dart-format:
+      glob: "*.dart"
+      run: dart format {staged_files}
+      stage_fixed: true
+
+    kotlin-ktlint:
+      glob: "*.{kt,kts}"
+      run: |
+        if command -v ktlint >/dev/null 2>&1; then
+          ktlint -F {staged_files}
+        else
+          echo "⚠️  ktlint not found — skipping Kotlin lint. Install with: brew install ktlint"
+        fi
+      stage_fixed: true
+
+    swift-format:
+      glob: "*.swift"
+      run: |
+        if command -v swiftformat >/dev/null 2>&1; then
+          swiftformat {staged_files}
+        else
+          echo "⚠️  swiftformat not found — skipping Swift format. Install with: brew install swiftformat"
+        fi
+      stage_fixed: true
+
+    clang-format:
+      glob: "*.{h,m,mm}"
+      run: |
+        if command -v clang-format >/dev/null 2>&1; then
+          clang-format -i {staged_files}
+        else
+          echo "⚠️  clang-format not found — skipping ObjC format. Install with: brew install clang-format"
+        fi
+      stage_fixed: true

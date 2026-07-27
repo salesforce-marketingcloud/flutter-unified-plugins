@@ -1,0 +1,79 @@
+name: Docs Drift Check
+
+on:
+  pull_request:
+    branches: [develop, master]
+
+# Least privilege: this gate only reads the repo diff. No writes needed.
+permissions:
+  contents: read
+
+jobs:
+  docs-drift:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out PR
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Skip if PR opts out
+        id: skip
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if printf '%s\n%s' "$PR_TITLE" "$PR_BODY" | grep -qE '\[skip-docs\]'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "PR carries [skip-docs] - bypassing docs drift check."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Path-based check by design: we cannot cheaply tell a "real surface change"
+      # from a formatting-only reformat, comment-only edit, or private-symbol
+      # refactor. PRs that touch a package's `lib/` Dart surface but have no
+      # user-visible effect on the public API should bypass this gate by adding
+      # `[skip-docs]` to the PR title or body. See the "Reformat-only /
+      # non-user-visible PRs" section of the Release Workflow wiki for the
+      # escape-hatch policy.
+      - name: Verify README updated when public surface changes
+        if: steps.skip.outputs.skip == 'false'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Requires bash >= 4.4 (empty-array append + expansion under `set -u`).
+          # ubuntu-latest ships bash 5.x, so this is safe on GitHub-hosted runners.
+          set -euo pipefail
+
+          # Use merge-base so a back-merge of `develop` into the PR branch does not
+          # inflate the changed-file set with commits the PR did not author.
+          changed=$(git diff --name-only "$(git merge-base "$BASE_SHA" "$HEAD_SHA")" "$HEAD_SHA")
+
+          # Public surface = any package's lib/ Dart source, excluding test files.
+          # The packages re-export all of lib/src via a blanket `export 'src/...'`,
+          # so lib/src IS the public surface.
+          surface_changed=$(printf '%s\n' "$changed" \
+            | grep -E "^packages/[^/]+/lib/.+\.dart$" \
+            | grep -Ev "_test\.dart$" \
+            | grep -Ev "/test/" || true)
+
+          if [ -z "$surface_changed" ]; then
+            echo "No public Dart surface changed. Docs drift check passed."
+            exit 0
+          fi
+
+          readme_changed=$(printf '%s\n' "$changed" | grep -E "^README\.md$" || true)
+
+          if [ -z "$readme_changed" ]; then
+            # Quote the variable (shellcheck SC2086) and fold newlines to spaces
+            # with tr so the file list renders on one line in the error message.
+            surface_oneline=$(printf '%s' "$surface_changed" | tr '\n' ' ')
+            echo "::error file=README.md::Public Dart surface changed but README.md was not updated. Files: ${surface_oneline}. Add [skip-docs] to the PR title/body to bypass when the change is not user-visible."
+            echo ""
+            echo "Docs drift check failed."
+            exit 1
+          fi
+
+          echo "Docs drift check passed."

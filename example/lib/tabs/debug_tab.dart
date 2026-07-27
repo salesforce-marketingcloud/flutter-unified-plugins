@@ -104,8 +104,10 @@ class _DebugTabState extends State<DebugTab> {
         if (_error != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(_error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            child: Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           ),
         if (_sdkState != null)
           Expanded(
@@ -113,10 +115,7 @@ class _DebugTabState extends State<DebugTab> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: SelectableText(
                 _sdkState!,
-                style: const TextStyle(
-                  fontFamily: 'monospace',
-                  fontSize: 11,
-                ),
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 11),
               ),
             ),
           )

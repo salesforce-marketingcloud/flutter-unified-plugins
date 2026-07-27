@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, master]
+
+# Least privilege: CI only reads the repo (format/analyze/test). No writes needed.
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Format, analyze, test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out PR
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          # Pin an exact Flutter version so a future 3.x release cannot break
+          # the gate for unrelated reasons. Bump deliberately when the team
+          # moves its supported toolchain.
+          flutter-version: 3.35.7
+
+      - name: Activate melos
+        run: dart pub global activate melos ^3.0.0
+
+      - name: Bootstrap workspace
+        run: melos bootstrap
+
+      - name: Check formatting
+        run: melos run format
+
+      - name: Analyze
+        run: melos run analyze
+
+      - name: Test
+        run: melos run test
