@@ -21,7 +21,7 @@ developer-facing only and does not change any package's public API._
 
 ---
 
-## 1.1.0 — current
+## MCET_264 - current
 
 All five published packages move `1.0.0` → `1.1.0` in lockstep. Entries below are
 changes **relative to 1.0.0**; the headline additions land in `sfmc_iam` and
