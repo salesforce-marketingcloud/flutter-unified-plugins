@@ -38,6 +38,13 @@ target 'Runner' do
   use_frameworks!
   use_modular_headers!
 
+  # Declared before flutter_install_all_ios_pods so its CocoaPods test_spec is
+  # active in this workspace. Flutter's plugin auto-install skips pods that are
+  # already declared, letting us keep the pod's Tests target in the Pods project.
+  pod 'sfmc_marketingcloudsdk',
+      :path => '.symlinks/plugins/sfmc_marketingcloudsdk/ios',
+      :testspecs => ['Tests']
+
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
 
   # SFMC native SDKs resolve transitively from the bridge podspecs.

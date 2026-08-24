@@ -16,4 +16,9 @@ Pod::Spec.new do |s|
   s.platform         = :ios, '12.0'
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES', 'ENABLE_BITCODE' => 'NO' }
   s.swift_version    = '5.0'
+
+  s.test_spec 'Tests' do |test_spec|
+    test_spec.source_files = 'Tests/**/*.swift'
+    test_spec.frameworks   = ['XCTest']
+  end
 end

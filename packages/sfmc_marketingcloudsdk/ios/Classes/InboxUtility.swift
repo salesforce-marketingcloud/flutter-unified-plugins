@@ -45,6 +45,23 @@ internal class InboxUtility {
         }
         result["type"] = nm["messageType"] as? String ?? ""
         result.removeValue(forKey: "messageType")
+
+        // The raw iOS SDK dictionary exposes custom keys as an array of
+        // [{key: ..., value: ...}] pairs — under either `customKeys` or `keys`.
+        // Dart's NotificationMessage.fromMap expects a flat Map, so flatten it
+        // here (mirrors the same normalization done for the outer inbox `keys`).
+        let rawKeys = (result["customKeys"] as? [[String: Any]])
+            ?? (result["keys"] as? [[String: Any]])
+        if let rawKeys = rawKeys {
+            var customKeys: [String: Any] = [:]
+            for kv in rawKeys {
+                if let k = kv["key"] as? String, let v = kv["value"] {
+                    customKeys[k] = v
+                }
+            }
+            result["customKeys"] = customKeys.isEmpty ? nil : customKeys
+        }
+        result.removeValue(forKey: "keys")
         return result
     }
 
