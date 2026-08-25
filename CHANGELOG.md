@@ -5,27 +5,9 @@ recorded here. Each release heading names a release; once a release is tagged,
 add its date as `## <version> - YYYY-MM-DD`. Each package block under a release
 names the package version included in that release.
 
-## Conventions
-
-- Group entries under the affected package (`sfmc_core`, `sfmc_push`, `sfmc_iam`,
-  `sfmc_marketingcloudsdk`, `sfmc_mobileappmessaging`).
-- A **breaking change** MUST be prefixed `**BREAKING:**`, name the removed/changed
-  symbol and its replacement (migration guidance), and carry a target MAJOR version.
-- Packages with no user-visible change in a release are omitted.
-
-## Unreleased
-
-_No unreleased user-visible changes. Tooling and release-workflow scaffolding
-(formatter configs, lefthook hooks, CI + docs-drift workflows) is
-developer-facing only and does not change any package's public API._
-
 ---
 
 ## MCET_264 - current
-
-All five published packages move `1.0.0` → `1.1.0` in lockstep. Entries below are
-changes **relative to 1.0.0**; the headline additions land in `sfmc_iam` and
-`sfmc_marketingcloudsdk`.
 
 ### `sfmc_iam` — 1.1.0
 
