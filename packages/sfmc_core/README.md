@@ -8,7 +8,13 @@
 flutter pub add sfmc_core
 ```
 
-iOS:
+iOS: the v12 pods are published to the Salesforce Marketing Cloud CocoaPods specs repo. Add both sources to the top of your `ios/Podfile`, then install:
+
+```ruby
+source 'https://cdn.cocoapods.org/'
+source 'https://github.com/salesforce-marketingcloud/cocoapods-specs.git'
+```
+
 ```bash
 cd ios && pod install
 ```
@@ -88,8 +94,8 @@ await SFMCSdkModule.track(
 
 - Flutter: >=3.3.0
 - Dart SDK: >=3.0.6 <4.0.0
-- Android: sfmcsdk 3.1.+
-- iOS: MarketingCloud-SFMCSdk ~> 4.0.0
+- Android: sfmcsdk 3.3.+
+- iOS: MarketingCloud-SFMCSdk ~> 5.0.0
 
 ## License
 

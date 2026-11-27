@@ -53,11 +53,12 @@ flutter {
 dependencies {
     implementation platform("com.google.firebase:firebase-bom:33.0.0")
     implementation "com.google.firebase:firebase-messaging"
-    implementation "com.salesforce.marketingcloud:sfmcsdk:3.1.+"
-    implementation "com.salesforce.marketingcloud:marketingcloudsdk:11.0.+"
-    implementation "com.salesforce.marketingcloud:mobileappmessagingsdk:1.1.+"
-    implementation "com.salesforce.marketingcloud:pushfeaturemodule:2.0.+"
-    implementation "com.salesforce.marketingcloud:inappmessagingfeaturemodule:1.0.+"
+    implementation "com.salesforce.marketingcloud:sfmcsdk:3.3.+"
+    implementation "com.salesforce.marketingcloud:marketingcloudsdk:12.0.+"
+    implementation "com.salesforce.marketingcloud:mobileappmessagingsdk:1.3.+"
+    implementation "com.salesforce.marketingcloud:pushfeaturemodule:2.1.+"
+    implementation "com.salesforce.marketingcloud:inappmessagingfeaturemodule:1.1.+"
+    implementation "com.salesforce.marketingcloud:inboxfeaturemodule:1.0.+"
 
     // Required for SFMC geofence/proximity (RegionMessageManager). The SDK uses
     // Google Play Services' FusedLocationProvider + Geofencing APIs but does not

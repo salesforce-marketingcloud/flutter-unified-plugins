@@ -12,13 +12,8 @@ Pod::Spec.new do |s|
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*'
   s.dependency 'Flutter'
-  s.dependency 'MarketingCloudSDK', '~> 11.0.0'
+  s.dependency 'MarketingCloudSDK', '~> 12.0.0'
   s.platform         = :ios, '12.0'
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES', 'ENABLE_BITCODE' => 'NO' }
   s.swift_version    = '5.0'
-
-  s.test_spec 'Tests' do |test_spec|
-    test_spec.source_files = 'Tests/**/*.swift'
-    test_spec.frameworks   = ['XCTest']
-  end
 end

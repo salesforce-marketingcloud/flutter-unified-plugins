@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sfmc_core/sfmc_core.dart';
 import 'package:sfmc_push/sfmc_push.dart';
 import 'package:sfmc_iam/sfmc_iam.dart';
+import 'package:sfmc_inbox/sfmc_inbox.dart';
 import 'package:sfmc_marketingcloudsdk/sfmc_marketingcloudsdk.dart';
 import 'package:sfmc_mobileappmessaging/sfmc_mobileappmessaging.dart';
 
@@ -49,6 +50,7 @@ class _AppShellState extends State<AppShell> {
   bool _coreReady = false;
   bool _pushReady = false;
   bool _iamReady = false;
+  bool _inboxReady = false;
   bool _mcReady = false;
   bool _mamReady = false;
 
@@ -72,6 +74,7 @@ class _AppShellState extends State<AppShell> {
       _initModule('Core', () => SFMCSdkModule.requestSdk()),
       _initModule('Push', () => PushModule.requestSdk()),
       _initModule('IAM', () => IamModule.requestSdk()),
+      _initModule('Inbox', () => InboxModule.requestSdk()),
       _initModule('MarketingCloud', () => MarketingCloudSdk.requestSdk()),
       _initModule('MAM', () => MobileAppMessaging.requestSdk()),
     ]);
@@ -80,8 +83,9 @@ class _AppShellState extends State<AppShell> {
       _coreReady = results[0];
       _pushReady = results[1];
       _iamReady = results[2];
-      _mcReady = results[3];
-      _mamReady = results[4];
+      _inboxReady = results[3];
+      _mcReady = results[4];
+      _mamReady = results[5];
       _initializing = false;
     });
 
@@ -210,6 +214,7 @@ class _AppShellState extends State<AppShell> {
           coreReady: _coreReady,
           pushReady: _pushReady,
           iamReady: _iamReady,
+          inboxReady: _inboxReady,
           mcReady: _mcReady,
           mamReady: _mamReady,
           loggingEnabled: _loggingEnabled,
@@ -218,7 +223,7 @@ class _AppShellState extends State<AppShell> {
       case 1:
         return RegistrationTab(coreReady: _coreReady, mcReady: _mcReady);
       case 2:
-        return InboxTab(key: _inboxKey, mcReady: _mcReady);
+        return InboxTab(key: _inboxKey, inboxReady: _inboxReady);
       case 3:
         return DebugTab(coreReady: _coreReady);
       default:

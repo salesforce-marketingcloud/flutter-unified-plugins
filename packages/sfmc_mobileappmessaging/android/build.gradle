@@ -45,5 +45,5 @@ android {
 }
 
 dependencies {
-    implementation "com.salesforce.marketingcloud:mobileappmessagingsdk:1.1.+"
+    implementation "com.salesforce.marketingcloud:mobileappmessagingsdk:1.3.+"
 }

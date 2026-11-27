@@ -8,7 +8,13 @@
 flutter pub add sfmc_iam
 ```
 
-iOS:
+iOS: the v12 pods are published to the Salesforce Marketing Cloud CocoaPods specs repo. Add both sources to the top of your `ios/Podfile`, then install:
+
+```ruby
+source 'https://cdn.cocoapods.org/'
+source 'https://github.com/salesforce-marketingcloud/cocoapods-specs.git'
+```
+
 ```bash
 cd ios && pod install
 ```
@@ -93,8 +99,8 @@ await IamModule.setStatusBarColor(0xFF000000); // Black
 
 - Flutter: >=3.3.0
 - Dart SDK: >=3.0.6 <4.0.0
-- Android: inappmessagingfeaturemodule 1.0.+
-- iOS: SFInAppMessagingFeatureSDK ~> 1.0.0, MarketingCloud-SFMCSdk ~> 4.0.0
+- Android: inappmessagingfeaturemodule 1.1.+
+- iOS: SFInAppMessagingFeatureSDK ~> 2.0.0, MarketingCloud-SFMCSdk ~> 5.0.0
 
 ## License
 

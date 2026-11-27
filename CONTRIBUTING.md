@@ -12,6 +12,124 @@ The intent and goal of open sourcing this project is to increase the contributor
 
 Please take a look at the [README](README.md) for setup instructions and links to the official Marketing Cloud SDK integration guides.
 
+## Testing and coverage
+
+Bootstrap from the repository root (`melos bootstrap`), then run:
+
+```bash
+melos run test              # Dart unit tests in every package with test/
+melos run test:coverage     # Same tests with per-package LCOV line coverage
+melos run analyze
+melos run format
+```
+
+For a focused inbox run:
+
+```bash
+cd packages/sfmc_inbox
+flutter test --coverage
+# Optional, if LCOV is installed:
+lcov --summary coverage/lcov.info
+```
+
+Each tested package writes `coverage/lcov.info` in its own directory; the example
+writes `example/coverage/lcov.info`. This is a local coverage command; CI coverage
+collection and report uploads are deferred to a later ticket. Generated reports
+are not committed.
+Do not merge the example and package reports without normalizing source paths
+and deduplicating library entries: an example can cover the same dependency code.
+
+### Coverage scope and review expectations
+
+Use 90% line coverage as a review goal for changed bridge/model code.
+Cover behavior and failure paths, not just the percentage: argument validation,
+nested native-payload parsing and round trips, initialization success/failure,
+multiple consumers, registration/unregistration, detach/re-attach, and refresh
+callback lifetime. Follow GIVEN/WHEN/THEN structure in new regression tests.
+
+`flutter test --coverage` produces Dart line coverage. It does not measure Kotlin,
+Swift, the native SDK implementation, or on-device integration. CI currently
+requires passing Dart tests; **no coverage reports are collected or uploaded and
+no numeric coverage threshold is enforced**. Review coverage changes explicitly.
+
+### Native test suites
+
+From the repository root, run the inbox Android tests through the example host:
+
+```bash
+cd example/android
+./gradlew :sfmc_inbox:test
+```
+
+The example's Gradle daemon criteria select Java 21, required by SDK 36
+Robolectric tests. `:sfmc_inbox:test` executes Debug, Profile, and Release unit-test
+variants. The inbox package does not have its own Gradle wrapper or standalone
+settings project, so use the example host instead of `-p packages/sfmc_inbox/android`.
+These tests cover native serialization, handler errors, worker dispatch, and
+refresh/listener cleanup. Tests using Android stub defaults do not validate a
+real Android main Looper or the native network/storage integration.
+
+For iOS, prepare the example (`flutter pub get` from `example`, then `pod install`
+from `example/ios`), choose an installed simulator, and run the XCTest target:
+
+```bash
+xcrun simctl list devices available
+xcodebuild test \
+  -workspace example/ios/Runner.xcworkspace \
+  -scheme Runner \
+  -destination 'platform=iOS Simulator,id=<simulator-udid>' \
+  -only-testing:sfmc_inboxTests \
+  -enableCodeCoverage YES \
+  -resultBundlePath /tmp/sfmc-inbox-tests.xcresult
+```
+
+Use a fresh result-bundle path on each run. Native XCTest coverage is contained
+in the `.xcresult` bundle and is separate from the Dart LCOV reports. A successful
+`build-for-testing` compiles the tests but does not execute them; report simulator
+launch failures separately from test results.
+
+The current `.github/workflows/ci.yml` job runs Dart formatting, analysis, and
+Dart tests only. Coverage collection/reporting is deferred; automatic Gradle/XCTest
+jobs and native coverage
+publication remain tracked in [the native CI follow-up](https://gus.lightning.force.com/lightning/r/ADM_Work__c/a07EE00002sZn1fYAC/view).
+Adding native test sources does not enable those CI jobs.
+
+### Inbox payload parity
+
+The serializers map the shared SDK fields to Dart strings, integers, booleans,
+lists, and maps. `messageType` uses native index/raw integer values; supported
+sources map to `MCE`, `MAM`, and `INBOX`. The iOS SDK's `source`, `audienceType`,
+and `InboxAction.type` properties are strings, so those fields do not pass raw
+Swift enums to Flutter's codec. Dates are formatted as strings before delivery.
+The notification dictionary originates from native JSON data; it is not forwarded
+as an opaque SDK object.
+
+Parity is for the documented common contract, not identical map keys in every
+case. See [the field comparison](packages/sfmc_inbox/README.md#platform-differences).
+Notable remaining differences to account for in fixtures and client code:
+
+- iOS emits `countInBadge`; Android does not. Android additionally supplies
+  notification `channelId` and `visibility`. Notification `category` is forwarded
+  on Android only when its raw payload includes `category`; there is no typed
+  Android category property.
+- Both bridges expose notification `richFeatures` as JSON-compatible values.
+  Android uses the SDK model's canonical `toJson()` and recursively converts JSON
+  objects/arrays into maps/lists, including nested templates and buttons. iOS
+  forwards the native `_rf` JSON value under that key. Native-supported content
+  can still differ; no raw SDK rich-feature object is passed to the Flutter codec.
+- Empty message-level custom-key maps and button lists are omitted on both
+  platforms. Notification custom-key maps can still be absent on iOS while
+  Android provides `{}`. Android custom keys are string-valued; iOS custom keys
+  can contain other JSON values. Avoid assuming equal value types.
+- Unknown source fallbacks preserve platform-native names; only the three
+  documented source constants are normalized across both platforms.
+
+Serializer tests should round-trip representative output through Flutter's
+standard message codec and assert nested values, not just compare field names.
+Keep platform extensions separate from shared-field equality assertions. Do not
+claim the payloads are fully identical until the differences above are resolved
+or explicitly accepted as supported platform extensions.
+
 # Issues, requests & ideas
 
 Use GitHub Issues page to submit issues, enhancement requests and discuss ideas.
@@ -40,6 +158,26 @@ Use GitHub Issues page to submit issues, enhancement requests and discuss ideas.
 
 If you're new to our project and looking for some way to make your first contribution, look for
 Issues labelled `good first contribution`.
+
+# Versioning
+
+Each `sfmc_*` package follows [Semantic Versioning](https://semver.org/) and is
+versioned independently; a package that does not change keeps its version.
+
+- **Major** (`x.0.0`): breaking changes. Removing or renaming a public API,
+  changing a signature, return type or default behavior that callers rely on, or
+  moving functionality to another package.
+- **Minor** (`1.x.0`): additive changes only, such as new APIs or new optional
+  parameters. Existing app code keeps compiling and behaving the same.
+- **Patch** (`1.1.x`): backward-compatible bug fixes with no API change.
+
+When you bump a package version:
+
+- Update `version:` in the package `pubspec.yaml`; the podspec reads it from there.
+- Update the `sfmc_core` constraint (for example `sfmc_core: ^1.2.0`) in the
+  dependent packages when they need the new `sfmc_core` version.
+- Add an entry under that package in [CHANGELOG.md](CHANGELOG.md), and mark
+  breaking changes with **Breaking:** together with migration steps.
 
 # Contribution Checklist
 

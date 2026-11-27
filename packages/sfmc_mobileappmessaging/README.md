@@ -8,7 +8,13 @@
 flutter pub add sfmc_mobileappmessaging
 ```
 
-iOS:
+iOS: the v12 pods are published to the Salesforce Marketing Cloud CocoaPods specs repo. Add both sources to the top of your `ios/Podfile`, then install:
+
+```ruby
+source 'https://cdn.cocoapods.org/'
+source 'https://github.com/salesforce-marketingcloud/cocoapods-specs.git'
+```
+
 ```bash
 cd ios && pod install
 ```
@@ -65,14 +71,14 @@ await MobileAppMessaging.unsetRegistrationCallback();
 
 ## Notes
 
-Installing this package auto-resolves the shared `sfmc_core` foundation package. `sfmc_push` and `sfmc_iam` are independent, opt-in feature packages — add them explicitly with `flutter pub add sfmc_push` / `flutter pub add sfmc_iam` if you need push or in-app messaging.
+Installing this package auto-resolves the shared `sfmc_core` foundation package. `sfmc_push`, `sfmc_iam` and `sfmc_inbox` are independent, opt-in feature packages — add them explicitly with `flutter pub add sfmc_push` / `flutter pub add sfmc_iam` / `flutter pub add sfmc_inbox` if you need push, in-app messaging or inbox.
 
 ## Versions
 
 - Flutter: >=3.3.0
 - Dart SDK: >=3.0.6 <4.0.0
-- Android: mobileappmessagingsdk 1.1.+
-- iOS: SFMobileAppMessagingSDK ~> 2.0.0
+- Android: mobileappmessagingsdk 1.3.+
+- iOS: SFMobileAppMessagingSDK ~> 3.0.0
 
 ## License
 

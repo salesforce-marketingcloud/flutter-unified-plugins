@@ -1,8 +1,10 @@
+
 # Flutter example app Podfile.
 # Each SFMC package is resolved via Flutter's plugin system — bridge pods are
 # auto-discovered from each package's pubspec.yaml `flutter.plugin.platforms.ios`.
 
 source 'https://cdn.cocoapods.org/'
+source 'https://github.com/salesforce-marketingcloud/cocoapods-specs.git'
 
 # iOS 13.0 is the example's true floor: Flutter 3.x and url_launcher_ios both
 # require 13.0, while the SFMC plugins themselves support 12.0. Keeping the
@@ -38,17 +40,15 @@ target 'Runner' do
   use_frameworks!
   use_modular_headers!
 
-  # Declared before flutter_install_all_ios_pods so its CocoaPods test_spec is
-  # active in this workspace. Flutter's plugin auto-install skips pods that are
-  # already declared, letting us keep the pod's Tests target in the Pods project.
-  pod 'sfmc_marketingcloudsdk',
-      :path => '.symlinks/plugins/sfmc_marketingcloudsdk/ios',
-      :testspecs => ['Tests']
-
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
 
   # SFMC native SDKs resolve transitively from the bridge podspecs.
   # Do NOT declare them explicitly — duplicates cause xcframework conflicts.
+
+  # Unit tests for sfmc_inbox native code
+  target 'sfmc_inboxTests' do
+    inherit! :search_paths
+  end
 end
 
 # Notification Service Extension — rich media (images, video, carousel thumbnails).

@@ -4,6 +4,7 @@ import UserNotifications
 import SFMCSDK
 import PushFeatureSDK
 import InAppMessagingFeatureSDK
+import InboxFeatureSDK
 import MarketingCloudSDK
 import MobileAppMessagingSDK
 
@@ -17,10 +18,8 @@ import MobileAppMessagingSDK
     let appEndpointURL = "YOUR_MC_SERVER_URL"
     let mid = "YOUR_MC_MID"
 
-    let inbox = true
     let location = true
     let pushAnalytics = true
-    let markMessageReadOnInboxNotificationOpen = true
 
     let mamAppID = "YOUR_MAM_APP_ID"
     let mamAccessToken = "YOUR_MAM_ACCESS_TOKEN"
@@ -80,10 +79,8 @@ import MobileAppMessagingSDK
                 .setAccessToken(accessToken)
                 .setMarketingCloudServerUrl(appEndpoint)
                 .setMid(mid)
-                .setInboxEnabled(inbox)
                 .setLocationEnabled(location)
                 .setAnalyticsEnabled(pushAnalytics)
-                .setMarkMessageReadOnInboxNotificationOpen(markMessageReadOnInboxNotificationOpen)
                 .build()
             configBuilder = configBuilder.setEngagement(config: engagementConfig)
         }
@@ -99,12 +96,18 @@ import MobileAppMessagingSDK
         }
 
         let pushConfig = PushFeatureConfigBuilder()
-            .setApplicationControlsBadging(true)
+            .setApplicationControlsBadging(false)
             .build()
         configBuilder = configBuilder.setPushFeature(config: pushConfig)
 
         let iamConfig = InAppMessagingFeatureConfigBuilder().build()
         configBuilder = configBuilder.setInAppMessagingFeature(config: iamConfig)
+
+        let inboxConfig = InboxFeatureConfigBuilder()
+            .setMarkMessageReadOnInboxNotificationOpen(true)
+            .setUnreadMessageBadgeEnabled(true)
+            .build()
+        configBuilder = configBuilder.setInboxFeature(config: inboxConfig)
 
         let completionHandler: ((_ status: [ModuleInitStatus]) -> Void) = { [weak self] status in
             DispatchQueue.main.async {
@@ -128,6 +131,7 @@ import MobileAppMessagingSDK
                 case .pushFeature: setupPushFeature()
                 case .inappMessagingFeature: setupInAppMessaging()
                 case .mobileAppMessaging: setupMobileAppMessaging()
+                case .inboxFeature: setupInboxFeature()
                 default: break
                 }
             } else {
@@ -165,7 +169,28 @@ import MobileAppMessagingSDK
                 }
             }
             UIApplication.shared.registerForRemoteNotifications()
+            self.registerNotificationActions()
         }
+    }
+
+    func registerNotificationActions() {
+        let likeAction = UNNotificationAction(
+            identifier: "LikeActionId",
+            title: "Like",
+            options: .foreground
+        )
+        let dislikeAction = UNNotificationAction(
+            identifier: "DisLikeActionId",
+            title: "Dislike",
+            options: .foreground
+        )
+        let appCategory = UNNotificationCategory(
+            identifier: "SDKXBtnCategory1",
+            actions: [likeAction, dislikeAction],
+            intentIdentifiers: [],
+            options: []
+        )
+        UNUserNotificationCenter.current().setNotificationCategories([appCategory])
     }
 
     func setupMobileAppMessaging() {
@@ -180,6 +205,14 @@ import MobileAppMessagingSDK
     func setupInAppMessaging() {
         InAppMessagingFeature.requestSdk { iamFeature in
             iamFeature?.setURLHandlingDelegate(self)
+        }
+    }
+
+    func setupInboxFeature() {
+        // Do not call setInboxEnabled(true) here: it would override the user's saved
+        // choice from the Inbox tab on every launch. The SDK persists the enabled state.
+        InboxFeature.requestSdk { inbox in
+            NSLog("SFMC Inbox ready (enabled: %@)", (inbox?.isInboxEnabled() ?? false) ? "true" : "false")
         }
     }
 

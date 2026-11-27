@@ -1,0 +1,61 @@
+group 'com.salesforce.mc.inbox'
+version '1.0.0'
+
+buildscript {
+    ext.kotlin_version = '2.2.0'
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.10.0'
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven {
+            url "https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/repository"
+        }
+    }
+}
+
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+
+android {
+    namespace 'com.salesforce.mc.inbox'
+    compileSdk 36
+    defaultConfig {
+        minSdk 26
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    testOptions {
+        // Model constructors touch no Android APIs, but return defaults rather than throwing
+        // from android.jar stubs in case a transitive init does.
+        unitTests.returnDefaultValues = true
+    }
+}
+
+dependencies {
+    implementation "com.salesforce.marketingcloud:sfmcsdk:3.3.+"
+    implementation "com.salesforce.marketingcloud:inboxfeaturemodule:1.0.+"
+
+    testImplementation "junit:junit:4.13.2"
+    // Exercise the SDK's real JSON serialization instead of android.jar JSON stubs.
+    testImplementation "org.json:json:20240303"
+    testImplementation "io.mockk:mockk:1.13.13"
+}

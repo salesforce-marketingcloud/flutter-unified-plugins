@@ -1,6 +1,6 @@
 # SFMC MarketingCloud SDK (Engagement)
 
-> Salesforce Marketing Cloud Engagement SDK for Flutter — inbox, registration, tags, attributes, analytics.
+> Salesforce Marketing Cloud Engagement SDK for Flutter — registration, tags, attributes, analytics.
 
 ## Installation
 
@@ -8,7 +8,13 @@
 flutter pub add sfmc_marketingcloudsdk
 ```
 
-iOS:
+iOS: the v12 pods are published to the Salesforce Marketing Cloud CocoaPods specs repo. Add both sources to the top of your `ios/Podfile`, then install:
+
+```ruby
+source 'https://cdn.cocoapods.org/'
+source 'https://github.com/salesforce-marketingcloud/cocoapods-specs.git'
+```
+
 ```bash
 cd ios && pod install
 ```
@@ -36,6 +42,15 @@ The runtime toggles below (`enableLocation()`, `enableProximityMessaging()`) onl
   Also declare `ACCESS_FINE_LOCATION`, `ACCESS_BACKGROUND_LOCATION`, `BLUETOOTH_SCAN`, and `BLUETOOTH_CONNECT` in `AndroidManifest.xml`, and request them at runtime.
 - **iOS** — in `MarketingCloudSdkConfigBuilder`, call `.setLocationEnabled(true)`. Add `NSLocationWhenInUseUsageDescription`, `NSLocationAlwaysAndWhenInUseUsageDescription`, and `UIBackgroundModes → location` to `Info.plist`. Proximity (beacon) messaging is Android-only.
 
+## Migrating inbox from 1.x
+
+Version 2.0.0 removes the inbox methods and the `InboxMessage`, `InboxMedia`,
+`NotificationMessage`, and `InboxResponseListener` exports from this package.
+Add `sfmc_inbox` and follow the [inbox migration guide](../../CHANGELOG.md#migrating-inbox-from-sfmc_marketingcloudsdk-1x)
+for method signatures, field mappings, replacement imports, and listener ownership.
+In particular, `trackInboxMessageOpened` now accepts an `InboxMessage` rather
+than an ID; `messageType` remains an integer.
+
 ## Usage
 
 ```dart
@@ -43,12 +58,6 @@ import 'package:sfmc_marketingcloudsdk/sfmc_marketingcloudsdk.dart';
 
 // Initialize the MarketingCloudSdk module
 await MarketingCloudSdk.requestSdk();
-
-// Inbox
-final refreshed = await MarketingCloudSdk.refreshInbox();
-final allMsgs = await MarketingCloudSdk.getAllMessages();
-final unreadCount = await MarketingCloudSdk.getUnreadMessageCount();
-await MarketingCloudSdk.markMessageRead('message-id');
 
 // Tags
 await MarketingCloudSdk.addTag('beta-tester');
@@ -70,11 +79,6 @@ MarketingCloudSdk.registrationEvents.listen((registration) {
   print('MC registration changed: $registration');
 });
 
-// Inbox response listener
-await MarketingCloudSdk.registerInboxResponseListener((messages) {
-  print('Inbox updated: ${messages.length} messages');
-});
-
 // Cleanup
 await MarketingCloudSdk.unsetRegistrationCallback();
 ```
@@ -84,20 +88,6 @@ await MarketingCloudSdk.unsetRegistrationCallback();
 | Method | Return | Description |
 |--------|--------|-------------|
 | `requestSdk()` | `Future<void>` | Initialize the MarketingCloudSdk module |
-| `refreshInbox()` | `Future<bool>` | Trigger server inbox refresh |
-| `getAllMessages()` | `Future<List<InboxMessage>>` | Get all inbox messages |
-| `getUnreadMessages()` | `Future<List<InboxMessage>>` | Get unread messages |
-| `getReadMessages()` | `Future<List<InboxMessage>>` | Get read messages |
-| `getDeletedMessages()` | `Future<List<InboxMessage>>` | Get deleted messages |
-| `getMessageCount()` | `Future<int?>` | Total message count |
-| `getUnreadMessageCount()` | `Future<int?>` | Unread message count |
-| `getReadMessageCount()` | `Future<int?>` | Read message count |
-| `getDeletedMessageCount()` | `Future<int?>` | Deleted message count |
-| `markMessageRead(id)` | `Future<void>` | Mark a message as read |
-| `markMessageDeleted(id)` | `Future<void>` | Mark a message as deleted |
-| `markAllMessagesRead()` | `Future<void>` | Mark all messages as read |
-| `markAllMessagesDeleted()` | `Future<void>` | Mark all messages as deleted |
-| `trackInboxMessageOpened(id)` | `Future<void>` | Track message open analytics |
 | `addTag(tag)` | `Future<void>` | Add a tag |
 | `addTags(tags)` | `Future<void>` | Add multiple tags |
 | `removeTag(tag)` | `Future<void>` | Remove a tag |
@@ -106,6 +96,8 @@ await MarketingCloudSdk.unsetRegistrationCallback();
 | `getAttributes()` | `Future<Map<String, String>?>` | Get all attributes |
 | `getDeviceId()` | `Future<String?>` | Get device identifier |
 | `getContactKey()` | `Future<String?>` | Get contact key |
+| `setSignedString(signedString)` | `Future<void>` | Set signed JWT for device/contact authentication |
+| `getSignedString()` | `Future<String?>` | Get the currently set signed string |
 | `enablePiAnalytics()` | `Future<void>` | Enable PI analytics |
 | `disablePiAnalytics()` | `Future<void>` | Disable PI analytics |
 | `isPiAnalyticsEnabled()` | `Future<bool>` | Check PI analytics state |
@@ -116,8 +108,6 @@ await MarketingCloudSdk.unsetRegistrationCallback();
 | `disableLogging()` | `Future<void>` | Disable debug logging |
 | `setRegistrationCallback()` | `Future<void>` | Start receiving registration change events |
 | `unsetRegistrationCallback()` | `Future<void>` | Stop receiving registration change events |
-| `registerInboxResponseListener(listener)` | `Future<void>` | Register for inbox message changes |
-| `unregisterInboxResponseListener(listener)` | `Future<void>` | Unregister inbox listener |
 | `enableLocation()` | `Future<void>` | Enable Location (geofence) messaging |
 | `disableLocation()` | `Future<void>` | Disable Location (geofence) messaging |
 | `isLocationEnabled()` | `Future<bool>` | Check whether Location (geofence) messaging is enabled |
@@ -137,14 +127,14 @@ await MarketingCloudSdk.unsetRegistrationCallback();
 
 ## Notes
 
-Installing this package auto-resolves the shared `sfmc_core` foundation package. `sfmc_push` and `sfmc_iam` are independent, opt-in feature packages — add them explicitly with `flutter pub add sfmc_push` / `flutter pub add sfmc_iam` if you need push or in-app messaging.
+Installing this package auto-resolves the shared `sfmc_core` foundation package. `sfmc_push`, `sfmc_iam` and `sfmc_inbox` are independent, opt-in feature packages — add them explicitly with `flutter pub add sfmc_push` / `flutter pub add sfmc_iam` / `flutter pub add sfmc_inbox` if you need push, in-app messaging or inbox.
 
 ## Versions
 
 - Flutter: >=3.3.0
 - Dart SDK: >=3.0.6 <4.0.0
-- Android: sfmcsdk 3.1.+, marketingcloudsdk 11.0.+
-- iOS: MarketingCloudSDK ~> 11.0.0
+- Android: marketingcloudsdk 12.0.+
+- iOS: MarketingCloudSDK ~> 12.0.0
 
 ## License
 

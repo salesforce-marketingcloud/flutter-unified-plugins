@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:sfmc_core/sfmc_core.dart';
 import 'package:sfmc_push/sfmc_push.dart';
 import 'package:sfmc_iam/sfmc_iam.dart';
+import 'package:sfmc_inbox/sfmc_inbox.dart';
 import 'package:sfmc_marketingcloudsdk/sfmc_marketingcloudsdk.dart';
 import 'package:sfmc_mobileappmessaging/sfmc_mobileappmessaging.dart';
 
@@ -13,6 +14,7 @@ class HomeTab extends StatefulWidget {
   final bool coreReady;
   final bool pushReady;
   final bool iamReady;
+  final bool inboxReady;
   final bool mcReady;
   final bool mamReady;
   final bool loggingEnabled;
@@ -23,6 +25,7 @@ class HomeTab extends StatefulWidget {
     required this.coreReady,
     required this.pushReady,
     required this.iamReady,
+    required this.inboxReady,
     required this.mcReady,
     required this.mamReady,
     required this.loggingEnabled,
@@ -43,6 +46,7 @@ class _HomeTabState extends State<HomeTab> {
   bool _locationEnabled = false;
   bool _watchingLocation = false;
   bool _proximityEnabled = false;
+  bool _inboxEnabled = false;
   String? _lastKnownLocation;
   String? _iamLog;
   final _iamMessageIdController = TextEditingController();
@@ -142,6 +146,12 @@ class _HomeTabState extends State<HomeTab> {
         _mamDeviceId = results[0] as String?;
         _mamAnalyticsEnabled = results[1] as bool;
       });
+    }
+    if (widget.inboxReady) {
+      final api = await InboxModule.requestSdk();
+      final enabled = await api.isInboxEnabled();
+      if (!mounted) return;
+      setState(() => _inboxEnabled = enabled);
     }
   }
 
@@ -338,6 +348,14 @@ class _HomeTabState extends State<HomeTab> {
     final enabled = await MarketingCloudSdk.isProximityMessagingEnabled();
     if (!mounted) return;
     setState(() => _proximityEnabled = enabled);
+  }
+
+  Future<void> _toggleInboxEnabled(bool value) async {
+    final api = await InboxModule.requestSdk();
+    await api.setInboxEnabled(value);
+    final enabled = await api.isInboxEnabled();
+    if (!mounted) return;
+    setState(() => _inboxEnabled = enabled);
   }
 
   Future<void> _refreshLastKnownLocation() async {
@@ -550,6 +568,7 @@ class _HomeTabState extends State<HomeTab> {
           _statusTile('Core', widget.coreReady),
           _statusTile('Push', widget.pushReady),
           _statusTile('IAM', widget.iamReady),
+          _statusTile('Inbox', widget.inboxReady),
           _statusTile('MarketingCloud', widget.mcReady),
           _statusTile('MAM', widget.mamReady),
         ]),
@@ -569,6 +588,13 @@ class _HomeTabState extends State<HomeTab> {
             title: const Text('Push Enabled'),
             value: _pushEnabled,
             onChanged: widget.pushReady ? (v) => _togglePush(v) : null,
+          ),
+        ]),
+        _section('Inbox', [
+          SwitchListTile(
+            title: const Text('Inbox Enabled'),
+            value: _inboxEnabled,
+            onChanged: widget.inboxReady ? _toggleInboxEnabled : null,
           ),
         ]),
         _section('Analytics', [

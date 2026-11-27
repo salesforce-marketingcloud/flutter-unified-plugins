@@ -32,12 +32,6 @@ import MarketingCloudSDK
 public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     private var eventSink: FlutterEventSink?
     private var channel: FlutterMethodChannel?
-    private var refreshResult: FlutterResult?
-    private var inboxResponseListenerRegistered = false
-
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-    }
 
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(
@@ -50,22 +44,8 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         )
         let instance = SfmcMcPlugin()
         instance.channel = channel
-        instance.registerInboxRefreshObserver()
         registrar.addMethodCallDelegate(instance, channel: channel)
         eventChannel.setStreamHandler(instance)
-    }
-
-    /// Registers the inbox-refresh observer for the lifetime of the plugin instance.
-    /// Listening permanently (rather than per-refresh) closes the race where the SDK
-    /// could post `SFMCInboxMessagesRefreshCompleteNotification` before a per-call
-    /// observer was added. The observer is torn down in `deinit`.
-    private func registerInboxRefreshObserver() {
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(onInboxRefresh(_:)),
-            name: NSNotification.Name("SFMCInboxMessagesRefreshCompleteNotification"),
-            object: nil
-        )
     }
 
     public func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
@@ -82,36 +62,6 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         switch call.method {
         case "requestMcSdk":
             handleRequestSdk(result)
-
-        // Inbox
-        case "refreshInbox":
-            handleRefreshInbox(result)
-        case "getAllMessages":
-            handleGetAllMessages(result)
-        case "getUnreadMessages":
-            handleGetUnreadMessages(result)
-        case "getReadMessages":
-            handleGetReadMessages(result)
-        case "getDeletedMessages":
-            handleGetDeletedMessages(result)
-        case "getMessageCount":
-            handleGetMessageCount(result)
-        case "getUnreadMessageCount":
-            handleGetUnreadMessageCount(result)
-        case "getReadMessageCount":
-            handleGetReadMessageCount(result)
-        case "getDeletedMessageCount":
-            handleGetDeletedMessageCount(result)
-        case "markMessageRead":
-            handleMarkMessageRead(call, result: result)
-        case "markMessageDeleted", "deleteMessage":
-            handleMarkMessageDeleted(call, result: result)
-        case "markAllMessagesRead":
-            handleMarkAllMessagesRead(result)
-        case "markAllMessagesDeleted", "deleteAllMessages":
-            handleMarkAllMessagesDeleted(result)
-        case "trackInboxMessageOpened":
-            handleTrackInboxMessageOpened(call, result: result)
 
         // Tags
         case "addTag":
@@ -163,12 +113,6 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         case "unsetRegistrationCallback":
             handleUnsetRegistrationCallback(result)
 
-        // Inbox Response Listener
-        case "registerInboxResponseListener":
-            handleRegisterInboxResponseListener(result)
-        case "unregisterInboxResponseListener":
-            handleUnregisterInboxResponseListener(result)
-
         // Location
         case "enableLocation":
             handleSetLocationEnabled(true, result: result)
@@ -213,151 +157,6 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
                 code: "SDK_NOT_READY",
                 message: "MarketingCloud SDK is not initialized",
                 details: nil))
-        }
-    }
-
-    // MARK: - Inbox
-
-    private func handleGetMessageCount(_ result: @escaping FlutterResult) {
-        MarketingCloudSdk.requestSdk { sdk in
-            let count = sdk?.getAllMessagesCount() ?? 0
-            DispatchQueue.main.async { result(count) }
-        }
-    }
-
-    private func handleGetUnreadMessageCount(_ result: @escaping FlutterResult) {
-        MarketingCloudSdk.requestSdk { sdk in
-            let count = sdk?.getUnreadMessagesCount() ?? 0
-            DispatchQueue.main.async { result(count) }
-        }
-    }
-
-    private func handleGetReadMessageCount(_ result: @escaping FlutterResult) {
-        MarketingCloudSdk.requestSdk { sdk in
-            let count = sdk?.getReadMessagesCount() ?? 0
-            DispatchQueue.main.async { result(count) }
-        }
-    }
-
-    private func handleGetDeletedMessageCount(_ result: @escaping FlutterResult) {
-        MarketingCloudSdk.requestSdk { sdk in
-            let count = sdk?.getDeletedMessagesCount() ?? 0
-            DispatchQueue.main.async { result(count) }
-        }
-    }
-
-    private func handleMarkAllMessagesRead(_ result: @escaping FlutterResult) {
-        MarketingCloudSdk.requestSdk { sdk in
-            sdk?.markAllMessagesRead()
-            DispatchQueue.main.async { result(nil) }
-        }
-    }
-
-    private func handleMarkAllMessagesDeleted(_ result: @escaping FlutterResult) {
-        MarketingCloudSdk.requestSdk { sdk in
-            sdk?.markAllMessagesDeleted()
-            DispatchQueue.main.async { result(nil) }
-        }
-    }
-
-    private func handleRefreshInbox(_ result: @escaping FlutterResult) {
-        guard refreshResult == nil else {
-            result(false)
-            return
-        }
-        // Claim the slot synchronously (this handler runs on the main thread, as does the
-        // deferred completion below). If we waited to assign refreshResult inside the async
-        // requestSdk callback, a second call arriving in the meantime would pass the guard
-        // and overwrite this caller's result — orphaning its Future. Reserving it now means
-        // the second call is rejected with `false` by the guard above.
-        refreshResult = result
-        MarketingCloudSdk.requestSdk { [weak self] sdk in
-            DispatchQueue.main.async {
-                guard let self = self else { return }
-                guard let sdk = sdk else {
-                    // SDK not ready: release the slot and surface the failure to Dart.
-                    self.refreshResult = nil
-                    return Self.sdkNotReady(result)
-                }
-                let success = sdk.refreshMessages()
-                if !success {
-                    // Native refresh kick-off failed: release the slot and complete this call.
-                    // On success we simply wait for the lifetime observer to fire onInboxRefresh.
-                    self.refreshResult = nil
-                    result(false)
-                }
-            }
-        }
-    }
-
-    private func handleGetAllMessages(_ result: @escaping FlutterResult) {
-        MarketingCloudSdk.requestSdk { sdk in
-            let messages = sdk?.getAllMessages() as? [Any] ?? []
-            let processed = InboxUtility.processInboxMessages(messages)
-            DispatchQueue.main.async { result(processed) }
-        }
-    }
-
-    private func handleGetUnreadMessages(_ result: @escaping FlutterResult) {
-        MarketingCloudSdk.requestSdk { sdk in
-            let messages = sdk?.getUnreadMessages() as? [Any] ?? []
-            let processed = InboxUtility.processInboxMessages(messages)
-            DispatchQueue.main.async { result(processed) }
-        }
-    }
-
-    private func handleGetReadMessages(_ result: @escaping FlutterResult) {
-        MarketingCloudSdk.requestSdk { sdk in
-            let messages = sdk?.getReadMessages() as? [Any] ?? []
-            let processed = InboxUtility.processInboxMessages(messages)
-            DispatchQueue.main.async { result(processed) }
-        }
-    }
-
-    private func handleGetDeletedMessages(_ result: @escaping FlutterResult) {
-        MarketingCloudSdk.requestSdk { sdk in
-            let messages = sdk?.getDeletedMessages() as? [Any] ?? []
-            let processed = InboxUtility.processInboxMessages(messages)
-            DispatchQueue.main.async { result(processed) }
-        }
-    }
-
-    private func handleMarkMessageRead(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        guard let args = call.arguments as? [String: Any],
-              let messageId = args["id"] as? String else {
-            result(FlutterError(code: "INVALID_ARGS", message: "id required", details: nil))
-            return
-        }
-        MarketingCloudSdk.requestSdk { sdk in
-            sdk?.markMessageWithIdRead(messageId: messageId)
-            DispatchQueue.main.async { result(nil) }
-        }
-    }
-
-    private func handleMarkMessageDeleted(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        guard let args = call.arguments as? [String: Any],
-              let messageId = args["id"] as? String else {
-            result(FlutterError(code: "INVALID_ARGS", message: "id required", details: nil))
-            return
-        }
-        MarketingCloudSdk.requestSdk { sdk in
-            sdk?.markMessageWithIdDeleted(messageId: messageId)
-            DispatchQueue.main.async { result(nil) }
-        }
-    }
-
-    private func handleTrackInboxMessageOpened(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        guard let args = call.arguments as? [String: Any],
-              let messageId = args["id"] as? String else {
-            result(FlutterError(code: "INVALID_ARGS", message: "id required", details: nil))
-            return
-        }
-        MarketingCloudSdk.requestSdk { sdk in
-            if let messages = sdk?.getAllMessages() as? [[String: Any]],
-               let msg = messages.first(where: { ($0["id"] as? String) == messageId }) {
-                sdk?.trackMessageOpened(msg)
-            }
-            DispatchQueue.main.async { result(nil) }
         }
     }
 
@@ -532,37 +331,6 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         return result
     }
 
-    // MARK: - Inbox Response Listener
-
-    private func handleRegisterInboxResponseListener(_ result: @escaping FlutterResult) {
-        guard !inboxResponseListenerRegistered else {
-            result(nil)
-            return
-        }
-        inboxResponseListenerRegistered = true
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(onInboxResponse(_:)),
-            name: NSNotification.Name("SFMCInboxMessagesMessageResponseSucceededNotification"),
-            object: nil
-        )
-        result(nil)
-    }
-
-    private func handleUnregisterInboxResponseListener(_ result: @escaping FlutterResult) {
-        guard inboxResponseListenerRegistered else {
-            result(nil)
-            return
-        }
-        inboxResponseListenerRegistered = false
-        NotificationCenter.default.removeObserver(
-            self,
-            name: NSNotification.Name("SFMCInboxMessagesMessageResponseSucceededNotification"),
-            object: nil
-        )
-        result(nil)
-    }
-
     // MARK: - Location
     // Developer override on SFMarketingCloudSdk. Watch is a distinct API from the
     // enablement flag — keep them separate on the JS surface.
@@ -614,31 +382,4 @@ public class SfmcMcPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         }
     }
 
-    // MARK: - Notification Handlers
-
-    @objc private func onInboxRefresh(_ notification: Notification) {
-        // Fired for the lifetime of the instance and on whatever thread the SDK posts on,
-        // so hop to main (where refreshResult is otherwise only touched) and resolve any
-        // pending refresh. The nil-check makes stray completions (e.g. SDK auto-refresh
-        // with no Flutter call pending) harmless.
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
-            self.refreshResult?(true)
-            self.refreshResult = nil
-        }
-    }
-
-    @objc private func onInboxResponse(_ notification: Notification) {
-        guard let userInfo = notification.userInfo,
-              let payload = userInfo["responsePayload"] as? [String: Any] else {
-            DispatchQueue.main.async { [weak self] in
-                self?.channel?.invokeMethod("onInboxMessagesChanged", arguments: [Any]())
-            }
-            return
-        }
-        let messages = InboxUtility.processInboxMessages([payload])
-        DispatchQueue.main.async { [weak self] in
-            self?.channel?.invokeMethod("onInboxMessagesChanged", arguments: messages)
-        }
-    }
 }

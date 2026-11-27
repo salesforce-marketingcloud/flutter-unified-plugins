@@ -30,40 +30,29 @@ import 'package:flutter/services.dart';
 import 'package:meta/meta.dart';
 import 'package:sfmc_core/sfmc_core.dart';
 
-import 'types.dart';
-
 /// Flutter bridge for the Salesforce MarketingCloudSDK.
 ///
-/// Provides access to inbox messages, tags, attributes, analytics,
-/// PI analytics, logging, and registration callbacks.
+/// Provides access to tags, attributes, analytics, PI analytics, logging,
+/// and registration callbacks.
+///
+/// For inbox functionality, use `sfmc_inbox` package instead.
 class MarketingCloudSdk {
   static const MethodChannel _channel = MethodChannel('sfmc/marketingcloudsdk');
   static const EventChannel _eventChannel = EventChannel('sfmc/mc_events');
 
   static Stream<Map<String, dynamic>>? _registrationStream;
-  static final List<InboxResponseListener> _inboxResponseListeners = [];
-  static bool _inboxHandlerRegistered = false;
   static SfmcDetachHandle? _detachHandle;
 
-  /// Registers a lifecycle observer (once) so cached streams and listeners are
-  /// released when the app is detached, avoiding leaks and stale listeners
-  /// across the Flutter engine lifecycle (e.g. add-to-app re-attach).
+  /// Registers a lifecycle observer (once) so cached streams are released
+  /// when the app is detached, avoiding leaks and stale listeners across
+  /// the Flutter engine lifecycle (e.g. add-to-app re-attach).
   static void _ensureLifecycleObserver() {
     _detachHandle ??= registerDetachGuard(_disposeLifecycle);
   }
 
-  /// Releases cached streams, listeners and native handler registration.
-  /// Invoked when the app is detached from the engine.
+  /// Releases cached streams. Invoked when the app is detached from the engine.
   static Future<void> _disposeLifecycle() async {
     _registrationStream = null;
-    if (_inboxResponseListeners.isNotEmpty || _inboxHandlerRegistered) {
-      _inboxResponseListeners.clear();
-      if (_inboxHandlerRegistered) {
-        _inboxHandlerRegistered = false;
-        _channel.setMethodCallHandler(null);
-        await _channel.invokeMethod('unregisterInboxResponseListener');
-      }
-    }
     _detachHandle?.cancel();
     _detachHandle = null;
   }
@@ -72,145 +61,6 @@ class MarketingCloudSdk {
   /// MarketingCloudSdk methods.
   static Future<void> requestSdk() async {
     await _channel.invokeMethod('requestMcSdk');
-  }
-
-  // ---------------------------------------------------------------------------
-  // Inbox Messages
-  // ---------------------------------------------------------------------------
-
-  /// Requests an updated list of Inbox Messages from the Marketing Cloud servers.
-  ///
-  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/refresh-inbox.html)
-  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)refreshMessages).
-  static Future<bool> refreshInbox() async {
-    final result = await _channel.invokeMethod<bool>('refreshInbox');
-    return result ?? false;
-  }
-
-  /// Retrieves the list of Active, Read & Unread, not Deleted Inbox Messages.
-  ///
-  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/get-messages.html)
-  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)getAllMessages).
-  static Future<List<InboxMessage>> getAllMessages() async {
-    final result = await _channel.invokeMethod('getAllMessages');
-    if (result == null) return [];
-    return (result as List)
-        .map((e) => InboxMessage.fromMap(Map<String, dynamic>.from(e as Map)))
-        .toList();
-  }
-
-  /// Retrieves the list of Active, Unread, not Deleted Inbox Messages.
-  ///
-  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/get-unread-messages.html)
-  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)getUnreadMessages).
-  static Future<List<InboxMessage>> getUnreadMessages() async {
-    final result = await _channel.invokeMethod('getUnreadMessages');
-    if (result == null) return [];
-    return (result as List)
-        .map((e) => InboxMessage.fromMap(Map<String, dynamic>.from(e as Map)))
-        .toList();
-  }
-
-  /// Retrieves the list of Active, Read, not Deleted Inbox Messages.
-  ///
-  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/get-read-messages.html)
-  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)getReadMessages).
-  static Future<List<InboxMessage>> getReadMessages() async {
-    final result = await _channel.invokeMethod('getReadMessages');
-    if (result == null) return [];
-    return (result as List)
-        .map((e) => InboxMessage.fromMap(Map<String, dynamic>.from(e as Map)))
-        .toList();
-  }
-
-  /// Retrieves the list of Active, Deleted Inbox Messages.
-  ///
-  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/get-deleted-messages.html)
-  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)getDeletedMessages).
-  static Future<List<InboxMessage>> getDeletedMessages() async {
-    final result = await _channel.invokeMethod('getDeletedMessages');
-    if (result == null) return [];
-    return (result as List)
-        .map((e) => InboxMessage.fromMap(Map<String, dynamic>.from(e as Map)))
-        .toList();
-  }
-
-  /// Retrieves the total number of not deleted Inbox Messages.
-  ///
-  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/get-message-count.html)
-  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)getAllMessagesCount).
-  static Future<int?> getMessageCount() async {
-    return await _channel.invokeMethod<int>('getMessageCount');
-  }
-
-  /// Retrieves the total number of unread, not deleted Inbox Messages.
-  ///
-  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/get-unread-message-count.html)
-  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)getUnreadMessagesCount).
-  static Future<int?> getUnreadMessageCount() async {
-    return await _channel.invokeMethod<int>('getUnreadMessageCount');
-  }
-
-  /// Retrieves the total number of read, not deleted Inbox Messages.
-  ///
-  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/get-read-message-count.html)
-  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)getReadMessagesCount).
-  static Future<int?> getReadMessageCount() async {
-    return await _channel.invokeMethod<int>('getReadMessageCount');
-  }
-
-  /// Retrieves the total number of deleted Inbox Messages.
-  ///
-  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/get-deleted-message-count.html)
-  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)getDeletedMessagesCount).
-  static Future<int?> getDeletedMessageCount() async {
-    return await _channel.invokeMethod<int>('getDeletedMessageCount');
-  }
-
-  /// Marks an InboxMessage as read in local storage.
-  ///
-  /// [id] The InboxMessage id to mark as read.
-  ///
-  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/set-message-read.html)
-  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)markMessageWithIdReadWithMessageId:).
-  static Future<void> markMessageRead(String id) async {
-    await _channel.invokeMethod('markMessageRead', {'id': id});
-  }
-
-  /// Marks an InboxMessage as deleted in local storage.
-  ///
-  /// [id] The InboxMessage id to mark as deleted.
-  ///
-  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/delete-message.html)
-  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)markMessageWithIdDeletedWithMessageId:).
-  static Future<void> markMessageDeleted(String id) async {
-    await _channel.invokeMethod('markMessageDeleted', {'id': id});
-  }
-
-  /// Marks all active, unread InboxMessages as read.
-  ///
-  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/mark-all-messages-read.html)
-  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)markAllMessagesRead).
-  static Future<void> markAllMessagesRead() async {
-    await _channel.invokeMethod('markAllMessagesRead');
-  }
-
-  /// Marks all active InboxMessages as deleted.
-  ///
-  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.messages.inbox/-inbox-message-manager/mark-all-messages-deleted.html)
-  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)markAllMessagesDeleted).
-  static Future<void> markAllMessagesDeleted() async {
-    await _channel.invokeMethod('markAllMessagesDeleted');
-  }
-
-  /// Tracks the opening of an InboxMessage for analytics.
-  ///
-  /// [id] The inbox message id that was opened.
-  ///
-  /// See [Android Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-Android/javadocs/SFMCSdk/11.0/sdk/com.salesforce.marketingcloud.analytics/-analytics-manager/track-inbox-open-event.html)
-  /// and [iOS Docs](https://salesforce-marketingcloud.github.io/MarketingCloudSDK-iOS/appledocs/MarketingCloudSdk/11.0/Classes/MarketingCloudSdk.html#/c:@CM@MarketingCloudSDK@objc(cs)SFMarketingCloudSdk(im)trackMessageOpened:).
-  static Future<void> trackInboxMessageOpened(String id) async {
-    await _channel.invokeMethod('trackInboxMessageOpened', {'id': id});
   }
 
   // ---------------------------------------------------------------------------
@@ -440,53 +290,6 @@ class MarketingCloudSdk {
   }
 
   // ---------------------------------------------------------------------------
-  // Inbox Response Listener
-  // ---------------------------------------------------------------------------
-
-  /// Registers a listener for inbox message changes.
-  ///
-  /// [listener] The callback invoked when inbox messages change.
-  static Future<void> registerInboxResponseListener(
-      InboxResponseListener listener) async {
-    _ensureLifecycleObserver();
-    _inboxResponseListeners.add(listener);
-    if (!_inboxHandlerRegistered) {
-      _inboxHandlerRegistered = true;
-      await _channel.invokeMethod('registerInboxResponseListener');
-      _channel.setMethodCallHandler(_handleMethodCall);
-    }
-  }
-
-  /// Unregisters a previously registered inbox response listener.
-  ///
-  /// [listener] The callback to remove.
-  static Future<void> unregisterInboxResponseListener(
-      InboxResponseListener listener) async {
-    _inboxResponseListeners.remove(listener);
-    if (_inboxResponseListeners.isEmpty && _inboxHandlerRegistered) {
-      _inboxHandlerRegistered = false;
-      _channel.setMethodCallHandler(null);
-      await _channel.invokeMethod('unregisterInboxResponseListener');
-    }
-  }
-
-  static Future<dynamic> _handleMethodCall(MethodCall call) async {
-    if (call.method == 'onInboxMessagesChanged') {
-      final raw = call.arguments != null
-          ? List<dynamic>.from(call.arguments as List)
-          : <dynamic>[];
-      final messages = raw
-          .map((e) => InboxMessage.fromMap(Map<String, dynamic>.from(e as Map)))
-          .toList();
-      for (final listener
-          in List<InboxResponseListener>.from(_inboxResponseListeners)) {
-        listener(messages);
-      }
-    }
-    return null;
-  }
-
-  // ---------------------------------------------------------------------------
   // Location
   // ---------------------------------------------------------------------------
 
@@ -638,18 +441,12 @@ class MarketingCloudSdk {
   // ---------------------------------------------------------------------------
 
   /// Resets all cached state between tests: the cached [registrationEvents]
-  /// stream, registered inbox-response listeners, the inbox native-handler
-  /// registration flag, the channel's method-call handler, and the
-  /// detach-guard registration. Without this, state registered by one test
-  /// (e.g. an inbox listener or a mocked `setMethodCallHandler`) leaks into
-  /// every later test in the same process. Not part of the public API
-  /// surface — for test isolation only.
+  /// stream and detach-guard registration. Without this, state registered by
+  /// one test leaks into every later test in the same process. Not part of
+  /// the public API surface — for test isolation only.
   @visibleForTesting
   static void resetForTesting() {
     _registrationStream = null;
-    _inboxResponseListeners.clear();
-    _inboxHandlerRegistered = false;
-    _channel.setMethodCallHandler(null);
     _detachHandle?.cancel();
     _detachHandle = null;
   }

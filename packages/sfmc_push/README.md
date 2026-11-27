@@ -8,7 +8,13 @@
 flutter pub add sfmc_push
 ```
 
-iOS:
+iOS: the v12 pods are published to the Salesforce Marketing Cloud CocoaPods specs repo. Add both sources to the top of your `ios/Podfile`, then install:
+
+```ruby
+source 'https://cdn.cocoapods.org/'
+source 'https://github.com/salesforce-marketingcloud/cocoapods-specs.git'
+```
+
 ```bash
 cd ios && pod install
 ```
@@ -68,8 +74,8 @@ Push registration requires Firebase configuration on Android (`google-services.j
 
 - Flutter: >=3.3.0
 - Dart SDK: >=3.0.6 <4.0.0
-- Android: pushfeaturemodule 2.0.+
-- iOS: SFPushFeatureSDK ~> 2.0.0, MarketingCloud-SFMCSdk ~> 4.0.0
+- Android: pushfeaturemodule 2.1.+
+- iOS: SFPushFeatureSDK ~> 3.0.0, MarketingCloud-SFMCSdk ~> 5.0.0
 
 ## License
 

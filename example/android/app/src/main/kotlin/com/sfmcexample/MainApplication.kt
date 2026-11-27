@@ -14,6 +14,7 @@ import com.salesforce.marketingcloud.MarketingCloudConfig
 import com.salesforce.marketingcloud.UrlHandler
 import com.salesforce.marketingcloud.mobileappmessaging.MobileAppMessagingConfig
 import com.salesforce.marketingcloud.pushfeature.config.PushFeatureConfig
+import com.salesforce.marketingcloud.inboxfeature.config.InboxFeatureConfig
 import com.salesforce.marketingcloud.inappmessagingfeature.config.InAppMessagingFeatureConfig
 import com.salesforce.marketingcloud.proximity.ProximityNotificationCustomizationOptions
 import com.salesforce.marketingcloud.pushfeature.notifications.NotificationCustomizationOptions
@@ -49,7 +50,6 @@ class MainApplication : Application() {
                 .setAccessToken(BuildConfig.MC_ACCESS_TOKEN)
                 .setMarketingCloudServerUrl(BuildConfig.MC_SERVER_URL)
                 .setMid(BuildConfig.MC_MID)
-                .setInboxEnabled(true)
                 // Location messaging must be armed at config time — the runtime
                 // MarketingCloudSdk.enableLocation() / enableProximityMessaging()
                 // toggles only take effect if the feature was configured here.
@@ -94,6 +94,12 @@ class MainApplication : Application() {
 
             inAppMessagingFeatureModuleConfig = InAppMessagingFeatureConfig.builder()
                 .setUrlHandler(SfmcUrlHandler)
+                .build()
+
+            // SDK v12+: Inbox is a standalone feature module, not a flag on MarketingCloudConfig.
+            inboxFeatureModuleConfig = InboxFeatureConfig.builder()
+                .setInboxEnabled(true)
+                .setMarkMessageReadOnInboxNotificationOpen(true)
                 .build()
         }) { initStatus ->
             Log.i("SFMCExample", "SFMC SDK initialization status: $initStatus")

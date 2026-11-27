@@ -1,2 +1,2 @@
 export 'src/marketingcloudsdk.dart';
-export 'src/types.dart';
+// Inbox types (InboxMessage, InboxMedia, NotificationMessage) moved to sfmc_inbox.

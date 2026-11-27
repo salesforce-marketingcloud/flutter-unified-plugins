@@ -1,12 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:sfmc_marketingcloudsdk/sfmc_marketingcloudsdk.dart';
+import 'package:sfmc_inbox/sfmc_inbox.dart';
 
 class InboxTab extends StatefulWidget {
-  final bool mcReady;
+  final bool inboxReady;
 
-  const InboxTab({super.key, required this.mcReady});
+  const InboxTab({super.key, required this.inboxReady});
 
   @override
   State<InboxTab> createState() => InboxTabState();
@@ -22,66 +23,101 @@ class InboxTabState extends State<InboxTab> {
   int _deletedCount = 0;
   int _totalCount = 0;
   InboxFilter _filter = InboxFilter.all;
+  InboxApi? _api;
+  StreamSubscription<InboxResponseEvent>? _eventSubscription;
 
   @override
   void initState() {
     super.initState();
-    refresh();
+    _initApi();
+  }
+
+  @override
+  void dispose() {
+    _eventSubscription?.cancel();
+    // Fire-and-forget: unregister is async but widget is already being disposed.
+    // The native side will clean up the listener reference regardless.
+    _api?.unregisterInboxResponseListener();
+    super.dispose();
+  }
+
+  Future<void> _initApi() async {
+    if (!widget.inboxReady) return;
+    _api = await InboxModule.requestSdk();
+    if (!mounted) return;
+    await _api!.registerInboxResponseListener();
+    if (!mounted) {
+      _api?.unregisterInboxResponseListener();
+      return;
+    }
+    _eventSubscription = InboxModule.events.listen(_onInboxEvent);
+    await refresh();
+  }
+
+  void _onInboxEvent(InboxResponseEvent event) {
+    debugPrint(
+        'Inbox changed (source: ${event.source}, ${event.messages.length} messages)');
+    _loadMessages();
   }
 
   Future<void> refresh() async {
-    if (!widget.mcReady) return;
+    if (_api == null) return;
     if (!mounted) return;
     setState(() => _loading = true);
-    await MarketingCloudSdk.refreshInbox();
+    await _api!.refreshInbox();
     await _loadMessages();
   }
 
   Future<void> _loadMessages() async {
+    if (_api == null) return;
     List<InboxMessage> messages;
     switch (_filter) {
       case InboxFilter.all:
-        messages = await MarketingCloudSdk.getAllMessages();
+        messages = await _api!.getAllMessages();
         break;
       case InboxFilter.unread:
-        messages = await MarketingCloudSdk.getUnreadMessages();
+        messages = await _api!.getUnreadMessages();
         break;
       case InboxFilter.read:
-        messages = await MarketingCloudSdk.getReadMessages();
+        messages = await _api!.getReadMessages();
         break;
       case InboxFilter.deleted:
-        messages = await MarketingCloudSdk.getDeletedMessages();
+        messages = await _api!.getDeletedMessages();
         break;
     }
     if (!mounted) return;
-    final unread = await MarketingCloudSdk.getUnreadMessageCount();
-    final read = await MarketingCloudSdk.getReadMessageCount();
-    final deleted = await MarketingCloudSdk.getDeletedMessageCount();
-    final total = await MarketingCloudSdk.getMessageCount();
+    final unread = await _api!.getUnreadMessageCount();
+    final read = await _api!.getReadMessageCount();
+    final deleted = await _api!.getDeletedMessageCount();
+    final total = await _api!.getMessageCount();
     if (!mounted) return;
     setState(() {
       _messages = messages;
-      _unreadCount = unread ?? 0;
-      _readCount = read ?? 0;
-      _deletedCount = deleted ?? 0;
-      _totalCount = total ?? 0;
+      _unreadCount = unread;
+      _readCount = read;
+      _deletedCount = deleted;
+      _totalCount = total;
       _loading = false;
     });
   }
 
   Future<void> _onMessageTap(InboxMessage msg) async {
+    if (_api == null) return;
     final id = msg.id;
-    if (id == null) return;
 
     if (!msg.read) {
-      await MarketingCloudSdk.markMessageRead(id);
+      await _api!.markMessageRead(id);
     }
-    await MarketingCloudSdk.trackInboxMessageOpened(id);
+    await _api!.trackInboxMessageOpened(msg);
 
-    final url = msg.url;
+    final url = msg.action?.value;
     if (url != null && url.isNotEmpty) {
       final uri = Uri.tryParse(url);
       if (uri != null && await canLaunchUrl(uri)) {
+        await _api!.trackMessageInteraction(
+          msg,
+          InboxMessageInteraction(type: InboxInteractionType.cta),
+        );
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       } else {
         _showMessageDetail(msg);
@@ -94,13 +130,14 @@ class InboxTabState extends State<InboxTab> {
   }
 
   Future<void> _markRead(String id) async {
-    await MarketingCloudSdk.markMessageRead(id);
-    await MarketingCloudSdk.trackInboxMessageOpened(id);
+    if (_api == null) return;
+    await _api!.markMessageRead(id);
     await _loadMessages();
   }
 
   Future<void> _deleteMessage(String id) async {
-    await MarketingCloudSdk.markMessageDeleted(id);
+    if (_api == null) return;
+    await _api!.markMessageDeleted(id);
     await _loadMessages();
   }
 
@@ -112,18 +149,17 @@ class InboxTabState extends State<InboxTab> {
   void _dismissMessage(InboxMessage msg) {
     final id = msg.id;
     setState(() => _messages.remove(msg));
-    if (id != null) {
-      _deleteMessage(id);
-    }
+    _deleteMessage(id);
   }
 
   Future<void> markAllRead() async {
-    await MarketingCloudSdk.markAllMessagesRead();
+    if (_api == null) return;
+    await _api!.markAllMessagesRead();
     await _loadMessages();
   }
 
   Future<void> deleteAll() async {
-    if (!mounted) return;
+    if (_api == null || !mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -143,8 +179,26 @@ class InboxTabState extends State<InboxTab> {
       ),
     );
     if (confirmed == true) {
-      await MarketingCloudSdk.markAllMessagesDeleted();
+      await _api!.markAllMessagesDeleted();
       await _loadMessages();
+    }
+  }
+
+  Future<void> _onButtonTap(InboxMessage msg, InboxButton button) async {
+    if (_api == null) return;
+
+    await _api!.trackMessageInteraction(
+      msg,
+      InboxMessageInteraction(
+          type: InboxInteractionType.button, buttonId: button.id),
+    );
+
+    final url = button.action.value;
+    if (url != null && url.isNotEmpty) {
+      final uri = Uri.tryParse(url);
+      if (uri != null && await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
     }
   }
 
@@ -175,6 +229,27 @@ class InboxTabState extends State<InboxTab> {
                 ],
               ),
               const SizedBox(height: 16),
+              if (msg.buttons != null && msg.buttons!.isNotEmpty) ...[
+                Text(
+                  'Actions',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: msg.buttons!.map((button) {
+                    return OutlinedButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _onButtonTap(msg, button);
+                      },
+                      child: Text(button.text),
+                    );
+                  }).toList(),
+                ),
+                const Divider(height: 24),
+              ],
               SelectableText(
                 const JsonEncoder.withIndent('  ').convert(msg.toMap()),
                 style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
@@ -188,7 +263,6 @@ class InboxTabState extends State<InboxTab> {
 
   void _showMessageActions(InboxMessage msg) {
     final id = msg.id;
-    if (id == null) return;
     final isRead = msg.read;
 
     showModalBottomSheet(
@@ -235,8 +309,8 @@ class InboxTabState extends State<InboxTab> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.mcReady) {
-      return const Center(child: Text('MarketingCloud SDK not initialized'));
+    if (!widget.inboxReady) {
+      return const Center(child: Text('Inbox SDK not initialized'));
     }
 
     return Column(
@@ -283,7 +357,7 @@ class InboxTabState extends State<InboxTab> {
                       final msg = _messages[index];
                       final isRead = msg.read;
                       return Dismissible(
-                        key: Key(msg.id ?? index.toString()),
+                        key: Key(msg.id),
                         direction: DismissDirection.endToStart,
                         background: Container(
                           color: Colors.red,
@@ -300,14 +374,14 @@ class InboxTabState extends State<InboxTab> {
                                 : Theme.of(context).colorScheme.primary,
                           ),
                           title: Text(
-                            msg.subject ?? msg.title ?? 'No subject',
+                            msg.subject ?? 'No subject',
                             style: TextStyle(
                               fontWeight:
                                   isRead ? FontWeight.normal : FontWeight.bold,
                             ),
                           ),
                           subtitle: Text(
-                            msg.alert ?? '',
+                            msg.message ?? '',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),

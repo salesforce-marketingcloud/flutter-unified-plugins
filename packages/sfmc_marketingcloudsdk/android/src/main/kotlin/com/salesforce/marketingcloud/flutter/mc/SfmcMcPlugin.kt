@@ -45,7 +45,6 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val registrationStreamHandler = RegistrationStreamHandler(mainHandler)
     @Volatile private var registrationListener: RegistrationManager.RegistrationEventListener? = null
-    @Volatile private var inboxResponseListener: com.salesforce.marketingcloud.messages.inbox.InboxMessageManager.InboxResponseListener? = null
     @Volatile private var flutterTagAdded = false
 
     companion object {
@@ -93,34 +92,12 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 }
                 registrationListener = null
             }
-            inboxResponseListener?.let { listener ->
-                MarketingCloudSdk.requestSdk { sdk ->
-                    sdk.getInboxMessageManager().unregisterInboxResponseListener(listener)
-                }
-                inboxResponseListener = null
-            }
         }
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "requestMcSdk" -> handleRequestSdk(result)
-
-            // Inbox
-            "refreshInbox" -> handleRefreshInbox(result)
-            "getAllMessages" -> handleGetAllMessages(result)
-            "getUnreadMessages" -> handleGetUnreadMessages(result)
-            "getReadMessages" -> handleGetReadMessages(result)
-            "getDeletedMessages" -> handleGetDeletedMessages(result)
-            "getMessageCount" -> handleGetMessageCount(result)
-            "getUnreadMessageCount" -> handleGetUnreadMessageCount(result)
-            "getReadMessageCount" -> handleGetReadMessageCount(result)
-            "getDeletedMessageCount" -> handleGetDeletedMessageCount(result)
-            "markMessageRead" -> handleMarkMessageRead(call, result)
-            "markMessageDeleted", "deleteMessage" -> handleMarkMessageDeleted(call, result)
-            "markAllMessagesRead" -> handleMarkAllMessagesRead(result)
-            "markAllMessagesDeleted", "deleteAllMessages" -> handleMarkAllMessagesDeleted(result)
-            "trackInboxMessageOpened" -> handleTrackInboxMessageOpened(call, result)
 
             // Tags
             "addTag" -> handleAddTag(call, result)
@@ -154,10 +131,6 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             "setRegistrationCallback" -> handleSetRegistrationCallback(result)
             "unsetRegistrationCallback" -> handleUnsetRegistrationCallback(result)
 
-            // Inbox Response Listener
-            "registerInboxResponseListener" -> handleRegisterInboxResponseListener(result)
-            "unregisterInboxResponseListener" -> handleUnregisterInboxResponseListener(result)
-
             // Location
             "enableLocation" -> handleEnableLocation(result)
             "disableLocation" -> handleDisableLocation(result)
@@ -190,116 +163,6 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         MarketingCloudSdk.requestSdk {
             mainHandler.post { result.success(null) }
         }
-    }
-
-    // endregion
-
-    // region Inbox
-
-    private fun handleRefreshInbox(result: MethodChannel.Result) {
-        MarketingCloudSdk.requestSdk { sdk ->
-            sdk.getInboxMessageManager().refreshInbox(object : com.salesforce.marketingcloud.messages.inbox.InboxMessageManager.InboxRefreshListener {
-                override fun onRefreshComplete(successful: Boolean) {
-                    mainHandler.post { result.success(successful) }
-                }
-            })
-        }
-    }
-
-    private fun handleGetAllMessages(result: MethodChannel.Result) {
-        MarketingCloudSdk.requestSdk { sdk ->
-            val messages = InboxUtils.messagesToList(sdk.getInboxMessageManager().getMessages())
-            mainHandler.post { result.success(messages) }
-        }
-    }
-
-    private fun handleGetUnreadMessages(result: MethodChannel.Result) {
-        MarketingCloudSdk.requestSdk { sdk ->
-            val messages = InboxUtils.messagesToList(sdk.getInboxMessageManager().getUnreadMessages())
-            mainHandler.post { result.success(messages) }
-        }
-    }
-
-    private fun handleGetReadMessages(result: MethodChannel.Result) {
-        MarketingCloudSdk.requestSdk { sdk ->
-            val messages = InboxUtils.messagesToList(sdk.getInboxMessageManager().getReadMessages())
-            mainHandler.post { result.success(messages) }
-        }
-    }
-
-    private fun handleGetDeletedMessages(result: MethodChannel.Result) {
-        MarketingCloudSdk.requestSdk { sdk ->
-            val messages = InboxUtils.messagesToList(sdk.getInboxMessageManager().getDeletedMessages())
-            mainHandler.post { result.success(messages) }
-        }
-    }
-
-    private fun handleGetMessageCount(result: MethodChannel.Result) {
-        MarketingCloudSdk.requestSdk { sdk ->
-            val count = sdk.getInboxMessageManager().getMessageCount()
-            mainHandler.post { result.success(count) }
-        }
-    }
-
-    private fun handleGetUnreadMessageCount(result: MethodChannel.Result) {
-        MarketingCloudSdk.requestSdk { sdk ->
-            val count = sdk.getInboxMessageManager().getUnreadMessageCount()
-            mainHandler.post { result.success(count) }
-        }
-    }
-
-    private fun handleGetReadMessageCount(result: MethodChannel.Result) {
-        MarketingCloudSdk.requestSdk { sdk ->
-            val count = sdk.getInboxMessageManager().getReadMessageCount()
-            mainHandler.post { result.success(count) }
-        }
-    }
-
-    private fun handleGetDeletedMessageCount(result: MethodChannel.Result) {
-        MarketingCloudSdk.requestSdk { sdk ->
-            val count = sdk.getInboxMessageManager().getDeletedMessageCount()
-            mainHandler.post { result.success(count) }
-        }
-    }
-
-    private fun handleMarkMessageRead(call: MethodCall, result: MethodChannel.Result) {
-        val messageId = requireArg<String>(call, "id", result) ?: return
-        MarketingCloudSdk.requestSdk { sdk ->
-            sdk.getInboxMessageManager().setMessageRead(messageId)
-        }
-        result.success(null)
-    }
-
-    private fun handleMarkMessageDeleted(call: MethodCall, result: MethodChannel.Result) {
-        val messageId = requireArg<String>(call, "id", result) ?: return
-        MarketingCloudSdk.requestSdk { sdk ->
-            sdk.getInboxMessageManager().deleteMessage(messageId)
-        }
-        result.success(null)
-    }
-
-    private fun handleMarkAllMessagesRead(result: MethodChannel.Result) {
-        MarketingCloudSdk.requestSdk { sdk ->
-            sdk.getInboxMessageManager().markAllMessagesRead()
-        }
-        result.success(null)
-    }
-
-    private fun handleMarkAllMessagesDeleted(result: MethodChannel.Result) {
-        MarketingCloudSdk.requestSdk { sdk ->
-            sdk.getInboxMessageManager().markAllMessagesDeleted()
-        }
-        result.success(null)
-    }
-
-    private fun handleTrackInboxMessageOpened(call: MethodCall, result: MethodChannel.Result) {
-        val messageId = requireArg<String>(call, "id", result) ?: return
-        MarketingCloudSdk.requestSdk { sdk ->
-            sdk.getInboxMessageManager().getMessages()
-                .firstOrNull { it.id == messageId }
-                ?.let { sdk.getAnalyticsManager().trackInboxOpenEvent(it) }
-        }
-        result.success(null)
     }
 
     // endregion
@@ -456,42 +319,6 @@ class SfmcMcPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             synchronized(this) {
                 registrationListener?.let { sdk.getRegistrationManager().unregisterForRegistrationEvents(it) }
                 registrationListener = null
-            }
-            mainHandler.post { result.success(null) }
-        }
-    }
-
-    // endregion
-
-    // region Inbox Response Listener
-
-    private fun handleRegisterInboxResponseListener(result: MethodChannel.Result) {
-        MarketingCloudSdk.requestSdk { sdk ->
-            // See handleSetRegistrationCallback: synchronize the check-then-set so concurrent
-            // requestSdk callbacks can't register a duplicate inbox listener.
-            synchronized(this) {
-                if (inboxResponseListener == null) {
-                    val listener = object : com.salesforce.marketingcloud.messages.inbox.InboxMessageManager.InboxResponseListener {
-                        override fun onInboxMessagesChanged(messages: MutableList<com.salesforce.marketingcloud.messages.inbox.InboxMessage>) {
-                            val data = InboxUtils.messagesToList(messages)
-                            mainHandler.post { channel.invokeMethod("onInboxMessagesChanged", data) }
-                        }
-                    }
-                    inboxResponseListener = listener
-                    sdk.getInboxMessageManager().registerInboxResponseListener(listener)
-                }
-            }
-            mainHandler.post { result.success(null) }
-        }
-    }
-
-    private fun handleUnregisterInboxResponseListener(result: MethodChannel.Result) {
-        MarketingCloudSdk.requestSdk { sdk ->
-            synchronized(this) {
-                inboxResponseListener?.let {
-                    sdk.getInboxMessageManager().unregisterInboxResponseListener(it)
-                }
-                inboxResponseListener = null
             }
             mainHandler.post { result.success(null) }
         }

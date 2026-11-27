@@ -4,7 +4,7 @@ Unified Flutter plugins for the **Salesforce Marketing Cloud SDK** — a Melos w
 
 ## Why
 
-Historically, integrating Marketing Cloud features into a Flutter app required a single monolithic plugin covering the entire SDK surface. This monorepo splits the functionality into focused packages — pick the product package you need and add only the optional feature packages (`push`, `iam`) you actually use.
+Historically, integrating Marketing Cloud features into a Flutter app required a single monolithic plugin covering the entire SDK surface. This monorepo splits the functionality into focused packages — pick the product package you need and add only the optional feature packages (`push`, `iam`, `inbox`) you actually use.
 
 ## Packages
 
@@ -13,10 +13,16 @@ Historically, integrating Marketing Cloud features into a Flutter app required a
 | [`sfmc_core`](./packages/sfmc_core) | Foundation: identity, custom attributes, structured events, logging |
 | [`sfmc_push`](./packages/sfmc_push) | Push registration & notifications |
 | [`sfmc_iam`](./packages/sfmc_iam) | In-App Messaging lifecycle events, display control & programmatic display |
-| [`sfmc_marketingcloudsdk`](./packages/sfmc_marketingcloudsdk) | MarketingCloud Engagement: inbox, tags, attributes, analytics, registration, location & proximity |
+| [`sfmc_inbox`](./packages/sfmc_inbox) | Inbox Feature: inbox messages, read/deleted state, message events |
+| [`sfmc_marketingcloudsdk`](./packages/sfmc_marketingcloudsdk) | MarketingCloud Engagement: tags, attributes, analytics, registration, location & proximity |
 | [`sfmc_mobileappmessaging`](./packages/sfmc_mobileappmessaging) | MobileAppMessaging: analytics, registration |
 
-`sfmc_marketingcloudsdk` and `sfmc_mobileappmessaging` are **product** packages — each transitively depends on `sfmc_core`, so adding a product package resolves the foundation module automatically. `sfmc_push` and `sfmc_iam` are independent, opt-in feature packages: add them explicitly to your `pubspec.yaml` if you need push or in-app messaging.
+`sfmc_marketingcloudsdk` and `sfmc_mobileappmessaging` are **product** packages — each transitively depends on `sfmc_core`, so adding a product package resolves the foundation module automatically. `sfmc_push`, `sfmc_iam` and `sfmc_inbox` are independent, opt-in feature packages: add them explicitly to your `pubspec.yaml` if you need push, in-app messaging or inbox.
+
+For SDK v12 inbox upgrades, see the [1.x inbox migration guide](CHANGELOG.md#migrating-inbox-from-sfmc_marketingcloudsdk-1x).
+Listener ownership and [native payload differences](packages/sfmc_inbox/README.md#platform-differences)
+are documented in the inbox package. See [testing and coverage](CONTRIBUTING.md#testing-and-coverage)
+for local commands, report scope, and the deferred CI work.
 
 ## Architecture
 
@@ -24,13 +30,14 @@ Historically, integrating Marketing Cloud features into a Flutter app required a
 - **Melos workspace** — each package is independently versioned and publishable; the example app consumes packages via path dependencies.
 - **`requestSdk()` pattern** — every package exposes a static `requestSdk()` that lazily initializes the native SDK. Subsequent calls are no-ops.
 - **Event streams** — modules expose Dart `Stream`s via `EventChannel` for streaming events (push token refresh, registration changes, inbox updates).
-- **Platform channels** — each package registers its own `MethodChannel` (`sfmc/sfmc_core`, `sfmc/push`, `sfmc/iam`, `sfmc/marketingcloudsdk`, `sfmc/mobileappmessaging`).
+- **Platform channels** — each package registers its own `MethodChannel` (`sfmc/sfmc_core`, `sfmc/push`, `sfmc/iam`, `sfmc/inbox`, `sfmc/marketingcloudsdk`, `sfmc/mobileappmessaging`).
 
 ```
 packages/
 ├── sfmc_core/                        # foundation: identity, events, logging
 ├── sfmc_push/                        # push tokens & enable/disable
 ├── sfmc_iam/                         # in-app messaging
+├── sfmc_inbox/                       # inbox feature
 ├── sfmc_marketingcloudsdk/           # product: engagement (depends on core)
 └── sfmc_mobileappmessaging/          # product: MAM (depends on core)
 example/                              # Flutter demo app (Android + iOS)
@@ -46,9 +53,10 @@ flutter pub add sfmc_mobileappmessaging
 # add the optional feature packages you need
 flutter pub add sfmc_push
 flutter pub add sfmc_iam
+flutter pub add sfmc_inbox
 ```
 
-> Installing a product package (`sfmc_marketingcloudsdk` or `sfmc_mobileappmessaging`) auto-resolves `sfmc_core`. `sfmc_push` and `sfmc_iam` are opt-in — add them explicitly if you need push or in-app messaging.
+> Installing a product package (`sfmc_marketingcloudsdk` or `sfmc_mobileappmessaging`) auto-resolves `sfmc_core`. `sfmc_push`, `sfmc_iam` and `sfmc_inbox` are opt-in — add them explicitly if you need push, in-app messaging or inbox.
 
 ### Android Setup
 
@@ -88,7 +96,12 @@ For full setup instructions, see the [Android SDK Integration Guide](https://dev
 ### iOS Setup
 
 1. **Run `flutter pub get`** from the project root first — this generates `.flutter-plugins` and `.flutter-plugins-dependencies` which CocoaPods needs to resolve plugin symlinks.
-2. **Install CocoaPods dependencies** — run `cd ios && pod install`.
+2. **Install CocoaPods dependencies** — the v12 pods are published to the Salesforce Marketing Cloud specs repo, so add both sources to the top of `ios/Podfile`, then run `cd ios && pod install`:
+
+   ```ruby
+   source 'https://cdn.cocoapods.org/'
+   source 'https://github.com/salesforce-marketingcloud/cocoapods-specs.git'
+   ```
 3. **Configure APNs** — set up an Authentication Key (`.p8`) or Certificate (`.p12`) in your Apple Developer account and upload to MobilePush Administration.
 4. **Configure the SDK** in your `AppDelegate.swift` using the multi-module `ConfigBuilder` pattern. See [Configure the SDK](https://developer.salesforce.com/docs/marketing/mobile-unified-sdk/guide/ios-sdk-integration.html#configure-the-sdk). If you are starting from the [`example/ios/Runner/AppDelegate.swift`](./example/ios/Runner/AppDelegate.swift) template, replace the `YOUR_*` placeholder credentials (`appID`, `accessToken`, `appEndpointURL`, `mid`, and the MAM equivalents) with your Marketing Cloud values before running the app.
 5. **Enable push notifications** in Xcode: Push Notifications and Background Modes (Remote Notifications) capabilities.
@@ -100,6 +113,7 @@ For full setup instructions, see the [iOS SDK Integration Guide](https://develop
 ```dart
 import 'package:sfmc_core/sfmc_core.dart';
 import 'package:sfmc_marketingcloudsdk/sfmc_marketingcloudsdk.dart';
+import 'package:sfmc_inbox/sfmc_inbox.dart';
 
 // Initialize core
 await SFMCSdkModule.requestSdk();
@@ -111,9 +125,12 @@ await SFMCSdkModule.track(
 
 // Use the engagement product
 await MarketingCloudSdk.requestSdk();
-final unread = await MarketingCloudSdk.getUnreadMessages();
+
+// Inbox lives in the opt-in sfmc_inbox package
+final inbox = await InboxModule.requestSdk();
+final unread = await inbox.getUnreadMessages();
 if (unread.isNotEmpty) {
-  await MarketingCloudSdk.markMessageRead(unread[0].id!);
+  await inbox.markMessageRead(unread.first.id);
 }
 ```
 
@@ -139,19 +156,23 @@ Architecture decisions for this monorepo are recorded as ADRs under
 
 | Android Artifact | Version |
 |---|---|
-| sfmcsdk | 3.1.+ |
-| marketingcloudsdk | 11.0.+ |
-| pushfeaturemodule | 2.0.+ |
-| inappmessagingfeaturemodule | 1.0.+ |
-| mobileappmessagingsdk | 1.1.+ |
+| sfmcsdk | 3.3.+ |
+| marketingcloudsdk | 12.0.+ |
+| pushfeaturemodule | 2.1.+ |
+| inappmessagingfeaturemodule | 1.1.+ |
+| inboxfeaturemodule | 1.0.+ |
+| mobileappmessagingsdk | 1.3.+ |
 
 | iOS Pod | Version |
 |---|---|
-| MarketingCloud-SFMCSdk | ~> 4.0.0 |
-| MarketingCloudSDK | ~> 11.0.0 |
-| SFPushFeatureSDK | ~> 2.0.0 |
-| SFInAppMessagingFeatureSDK | ~> 1.0.0 |
-| SFMobileAppMessagingSDK | ~> 2.0.0 |
+| MarketingCloud-SFMCSdk | ~> 5.0.0 |
+| MarketingCloudSDK | ~> 12.0.0 |
+| SFPushFeatureSDK | ~> 3.0.0 |
+| SFInAppMessagingFeatureSDK | ~> 2.0.0 |
+| SFInboxFeatureSDK | ~> 1.0.0 |
+| SFMobileAppMessagingSDK | ~> 3.0.0 |
+
+The v12 iOS pods are published to the Salesforce Marketing Cloud specs repo. Add `source 'https://github.com/salesforce-marketingcloud/cocoapods-specs.git'` (after the CDN source) to your `Podfile`.
 
 ## 3rd Party Product Language Disclaimers
 

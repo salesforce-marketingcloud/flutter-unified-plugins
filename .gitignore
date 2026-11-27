@@ -17,6 +17,7 @@ Thumbs.db
 .dart_tool/
 .packages
 build/
+coverage/
 .flutter-plugins
 .flutter-plugins-dependencies
 *.iml
