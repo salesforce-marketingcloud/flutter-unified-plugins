@@ -19,7 +19,7 @@ Historically, integrating Marketing Cloud features into a Flutter app required a
 
 `sfmc_marketingcloudsdk` and `sfmc_mobileappmessaging` are **product** packages — each transitively depends on `sfmc_core`, so adding a product package resolves the foundation module automatically. `sfmc_push`, `sfmc_iam` and `sfmc_inbox` are independent, opt-in feature packages: add them explicitly to your `pubspec.yaml` if you need push, in-app messaging or inbox.
 
-For SDK v12 inbox upgrades, see the [1.x inbox migration guide](CHANGELOG.md#migrating-inbox-from-sfmc_marketingcloudsdk-1x).
+For SDK v12 inbox upgrades, see the [1.x inbox migration guide](packages/sfmc_marketingcloudsdk/README.md#migrating-inbox-from-1x).
 Listener ownership and [native payload differences](packages/sfmc_inbox/README.md#platform-differences)
 are documented in the inbox package. See [testing and coverage](CONTRIBUTING.md#testing-and-coverage)
 for local commands, report scope, and the deferred CI work.

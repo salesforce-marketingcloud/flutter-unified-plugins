@@ -55,95 +55,29 @@ your `Podfile`; the v12 pods are published there.
 ### `sfmc_core` — 1.2.0
 
 - Updates the native SDK to Android `sfmcsdk` 3.3.+ and iOS
-  `MarketingCloud-SFMCSdk` ~> 5.0.0. No public API change.
+  `MarketingCloud-SFMCSdk` ~> 5.0.0.
 
 ### `sfmc_push` — 1.2.0
 
 - Updates the native SDK to Android `pushfeaturemodule` 2.1.+ and iOS
-  `SFPushFeatureSDK` ~> 3.0.0. No public API change.
+  `SFPushFeatureSDK` ~> 3.0.0.
 
 ### `sfmc_iam` — 1.2.0
 
 - Updates the native SDK to Android `inappmessagingfeaturemodule` 1.1.+ and iOS
-  `SFInAppMessagingFeatureSDK` ~> 2.0.0. No public API change.
+  `SFInAppMessagingFeatureSDK` ~> 2.0.0.
 
 ### `sfmc_mobileappmessaging` — 1.2.0
 
 - Updates the native SDK to Android `mobileappmessagingsdk` 1.3.+ and iOS
-  `SFMobileAppMessagingSDK` ~> 3.0.0. No public API change.
+  `SFMobileAppMessagingSDK` ~> 3.0.0.
 - Requires `sfmc_core` ^1.2.0.
 
 ### Migrating inbox from `sfmc_marketingcloudsdk` 1.x
 
-1. Add `sfmc_inbox` to `pubspec.yaml` and import `package:sfmc_inbox/sfmc_inbox.dart`.
-2. Enable the Inbox Feature module in your native SDK configuration
-   (`inboxFeatureModuleConfig = InboxFeatureConfig.builder()...build()` on Android,
-   `setInboxFeature(config:)` on iOS). See `packages/sfmc_inbox/README.md`.
-3. Replace `MarketingCloudSdk.<inboxMethod>(...)` calls with
-   `(await InboxModule.requestSdk()).<inboxMethod>(...)`.
-4. Replace `registerInboxResponseListener((messages) => ...)` with
-   `await api.registerInboxResponseListener()` plus
-   `InboxModule.events.listen((event) => ...)`. The event carries
-   `event.messages` and a `String` `event.source`. `event.messages` is the batch
-   from that source, not the full inbox; call `getAllMessages()` to render the
-   inbox. There is one native listener
-   shared by all subscribers; `unregisterInboxResponseListener()` stops events for
-   every subscriber.
-5. `messageType` stays an `int`; compare with the `InboxMessageType.legacy`,
-   `.advanced` or `.pcti` constants. `source` values are `"MCE"`, `"MAM"` or
-   `"INBOX"`, the same on Android and iOS.
-6. `message.id` is non-null; remove `!` and null checks.
-7. `refreshInbox()` completes with the first native outcome and returns no
-   messages. Listen to `InboxModule.refreshEvents` for every outcome, and read
-   updated messages from `InboxModule.events` or `getAllMessages()`.
-
-#### Tracking a message open
-
-The old API took an ID; the new API takes the message returned by the inbox API:
-
-```dart
-// 1.x: await MarketingCloudSdk.trackInboxMessageOpened(messageId);
-final api = await InboxModule.requestSdk();
-final messages = await api.getAllMessages();
-final message = messages.firstWhere((message) => message.id == messageId);
-await api.trackInboxMessageOpened(message);
-```
-
-In signatures: `MarketingCloudSdk.trackInboxMessageOpened(String id)` becomes
-`InboxApi.trackInboxMessageOpened(InboxMessage message)`. The bridge looks up the
-SDK-owned native message by ID on a background queue before recording analytics.
-
-#### Message fields and removed exports
-
-| 1.x field | Inbox Feature replacement |
-|-----------|---------------------------|
-| `title` / `subject` | `subject` for the inbox heading; push title is `notificationMessage?['title']` |
-| `alert` / `inboxMessage` | `message` for inbox body text; push alert is `notificationMessage?['alert']` |
-| `subtitle` / `inboxSubtitle` | `subtitle` for inbox content; push subtitle is `notificationMessage?['subtitle']` |
-| `url` | `action?.value` for the inbox CTA; push URL is `notificationMessage?['url']` |
-| `messageType` | Still an integer; compare with `InboxMessageType` constants |
-
-The SDK v12 inbox and push content are separate. Use the inbox fields for inbox
-UI and the nested `notificationMessage` map for content from a push notification;
-a push-only value is not guaranteed to populate the inbox field.
-
-`sfmc_marketingcloudsdk` no longer exports these types:
-
-| Removed export | Migration replacement |
-|----------------|-----------------------|
-| `InboxMessage` | `InboxMessage` with the field changes above |
-| `InboxMedia` | `InboxMedia` (`url`, `altText`, optional `mediaType` / `mimeType`) |
-| `NotificationMessage` | No replacement class; `InboxMessage.notificationMessage` is `Map<String, dynamic>?` |
-| `InboxResponseListener` | A `StreamSubscription<InboxResponseEvent>` from `InboxModule.events.listen(...)`; no callback typedef replacement |
-
-Import the replacement message, media, and event models from
-`package:sfmc_inbox/sfmc_inbox.dart`. If you explicitly declare a
-`StreamSubscription<InboxResponseEvent>` variable, also import `dart:async` for
-`StreamSubscription`.
-
-An inbox message no longer exposes a typed `NotificationMessage` object. For
-example, change `message.notificationMessage?.title` to
-`message.notificationMessage?['title'] as String?`.
+See the [inbox migration guide](packages/sfmc_marketingcloudsdk/README.md#migrating-inbox-from-1x)
+in the `sfmc_marketingcloudsdk` README for the step-by-step migration, method
+signatures, field mappings, removed exports, and replacement imports.
 
 ### Native SDK versions
 
