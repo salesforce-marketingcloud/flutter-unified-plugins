@@ -10,43 +10,32 @@ names the package version included in that release.
 ## MCET_266.1 - current
 
 iOS Swift Package Manager (SPM) support. Every `sfmc_*` plugin can now be
-resolved by SPM as well as CocoaPods. No public API change, no Android change,
-and the native SDK versions are the same as in MCET_266.
+resolved by SPM as well as CocoaPods. No Android change, and the native SDK
+versions are the same as in MCET_266.
 
 ### `sfmc_core` — 1.2.1
 
-- Adds Swift Package Manager support: `ios/sfmc_core/Package.swift` depends on
-  `sfmc-sdk-ios` (`SFMCSDK`) upToNextMinor 5.0.0. No public API change.
+- Adds Swift Package Manager support (`ios/sfmc_core/Package.swift`).
 
 ### `sfmc_marketingcloudsdk` — 2.0.1
 
-- Adds Swift Package Manager support: `ios/sfmc_marketingcloudsdk/Package.swift`
-  depends on `MarketingCloudSDK-iOS` (`MarketingCloudSDK`) upToNextMinor 12.0.0,
-  which brings in `SFMCSDK` and `AppGroupSDK`. No public API change.
+- Adds Swift Package Manager support (`ios/sfmc_marketingcloudsdk/Package.swift`).
 
 ### `sfmc_mobileappmessaging` — 1.2.1
 
-- Adds Swift Package Manager support: `ios/sfmc_mobileappmessaging/Package.swift`
-  depends on `mam-core-sdk-ios` (`MobileAppMessagingSDK`) upToNextMinor 3.0.0,
-  which brings in `SFMCSDK` and `AppGroupSDK`. No public API change.
+- Adds Swift Package Manager support (`ios/sfmc_mobileappmessaging/Package.swift`).
 
 ### `sfmc_push` — 1.2.1
 
-- Adds Swift Package Manager support: `ios/sfmc_push/Package.swift` depends on
-  `push-feature-sdk-ios` (`PushFeatureSDK`) upToNextMinor 3.0.0 and `sfmc-sdk-ios`
-  (`SFMCSDK`) upToNextMinor 5.0.0. No public API change.
+- Adds Swift Package Manager support (`ios/sfmc_push/Package.swift`).
 
 ### `sfmc_iam` — 1.2.1
 
-- Adds Swift Package Manager support: `ios/sfmc_iam/Package.swift` depends on
-  `iam-feature-sdk-ios` (`InAppMessagingFeatureSDK`) upToNextMinor 2.0.0 and
-  `sfmc-sdk-ios` (`SFMCSDK`) upToNextMinor 5.0.0. No public API change.
+- Adds Swift Package Manager support (`ios/sfmc_iam/Package.swift`).
 
 ### `sfmc_inbox` — 1.0.1
 
-- Adds Swift Package Manager support: `ios/sfmc_inbox/Package.swift` depends on
-  `inbox-feature-sdk-ios` (`InboxFeatureSDK`) upToNextMinor 1.0.0 and
-  `sfmc-sdk-ios` (`SFMCSDK`) upToNextMinor 5.0.0. No public API change.
+- Adds Swift Package Manager support (`ios/sfmc_inbox/Package.swift`).
 
 ### All iOS plugins
 

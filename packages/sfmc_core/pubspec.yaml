@@ -1,6 +1,6 @@
 name: sfmc_core
 description: Flutter bridge for SFMC Core SDK (identity, events, logging, state)
-version: 1.2.0
+version: 1.2.1
 license: BSD-3-Clause
 homepage: https://github.com/salesforce-marketingcloud/flutter-unified-plugins
 repository: https://github.com/salesforce-marketingcloud/flutter-unified-plugins/tree/main/packages/sfmc_core

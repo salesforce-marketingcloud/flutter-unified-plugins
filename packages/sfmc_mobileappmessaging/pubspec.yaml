@@ -1,6 +1,6 @@
 name: sfmc_mobileappmessaging
 description: Flutter bridge for Salesforce MobileAppMessaging SDK
-version: 1.2.0
+version: 1.2.1
 license: BSD-3-Clause
 homepage: https://github.com/salesforce-marketingcloud/flutter-unified-plugins
 repository: https://github.com/salesforce-marketingcloud/flutter-unified-plugins/tree/main/packages/sfmc_mobileappmessaging
@@ -18,7 +18,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  sfmc_core: ^1.2.0
+  sfmc_core: ^1.2.1
   meta: ^1.9.0
 
 dev_dependencies:
