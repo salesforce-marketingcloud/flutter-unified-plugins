@@ -19,6 +19,22 @@ source 'https://github.com/salesforce-marketingcloud/cocoapods-specs.git'
 cd ios && pod install
 ```
 
+iOS via Swift Package Manager (alternative to CocoaPods): this plugin ships a `Package.swift`, so with SPM enabled Flutter resolves the native SDKs from the public `salesforce-marketingcloud` Swift packages and no `pod install` is needed for this plugin. SPM is opt-in on Flutter stable; enable it once with:
+
+```bash
+flutter config --enable-swift-package-manager
+```
+
+or per app, in your app's `pubspec.yaml`:
+
+```yaml
+flutter:
+  config:
+    enable-swift-package-manager: true
+```
+
+Requires Flutter 3.24+ and Xcode 15+. See the [root README](../../README.md#ios-via-swift-package-manager) for details.
+
 Android: no additional steps — Gradle resolves the dependency automatically.
 
 ### Required SDK configuration

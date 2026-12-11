@@ -54,6 +54,12 @@ DerivedData/
 *.xcuserstate
 *.xcworkspace/xcuserdata/
 
+# Swift Package Manager (plugin Package.swift builds / Xcode package state)
+packages/*/ios/*/.build/
+packages/*/ios/*/.swiftpm/
+packages/*/ios/*/Package.resolved
+**/Flutter/ephemeral/Packages/
+
 # iOS build outputs
 **/ios/build/
 example/ios/build/

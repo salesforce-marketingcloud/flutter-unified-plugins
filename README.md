@@ -108,6 +108,53 @@ For full setup instructions, see the [Android SDK Integration Guide](https://dev
 
 For full setup instructions, see the [iOS SDK Integration Guide](https://developer.salesforce.com/docs/marketing/mobile-unified-sdk/guide/ios-sdk-integration.html).
 
+### iOS via Swift Package Manager
+
+Every `sfmc_*` plugin ships both a CocoaPods podspec and a Swift Package Manager
+manifest (`packages/<pkg>/ios/<pkg>/Package.swift`). Flutter picks one per build:
+
+- **SPM enabled** — Flutter adds the plugins to the generated
+  `FlutterGeneratedPluginSwiftPackage` and Xcode resolves the native SDKs from the public
+  `salesforce-marketingcloud` Swift packages. No `pod install` is needed for the plugins,
+  and the `cocoapods-specs.git` source is not required.
+- **SPM disabled** (the default on Flutter stable) — the CocoaPods setup above applies unchanged.
+
+SPM is opt-in on Flutter stable. Requires Flutter 3.24+ and Xcode 15+. Enable it once per machine:
+
+```bash
+flutter config --enable-swift-package-manager
+```
+
+or per app, in your app's `pubspec.yaml`:
+
+```yaml
+flutter:
+  config:
+    enable-swift-package-manager: true
+```
+
+The first `flutter run` / `flutter build ios` with SPM enabled migrates your `Runner.xcodeproj`
+to reference the generated package.
+
+**Notification Service / Content extensions** are your own app targets, so Flutter does not
+manage them. With SPM enabled they must use SPM too — do **not** keep
+`pod 'MarketingCloud-ExtensionSDK'` in your `Podfile`. That pod pulls in a second copy of
+`AppGroupSDK`, and the build fails with
+`Multiple commands produce '.../Runner.app/Frameworks/AppGroupSDK.framework'`.
+
+1. Remove the extension targets' `MarketingCloud-ExtensionSDK` pods from your `Podfile`.
+2. In Xcode: **File → Add Package Dependencies…**, add
+   `https://github.com/salesforce-marketingcloud/extension-sdk-ios` (Up to Next Minor from `4.0.0`).
+3. Add the `MCExtensionSDK` product to **each extension target** *and* to the **Runner** target.
+   `MCExtensionSDK` is a dynamic framework; extensions cannot embed frameworks, so the app
+   target must embed it, otherwise the extension fails at launch with
+   `Library not loaded: @rpath/MCExtensionSDK.framework`.
+4. In each extension target's Build Settings, set **Runpath Search Paths**
+   (`LD_RUNPATH_SEARCH_PATHS`) to `$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks`
+   (CocoaPods used to set this for you).
+
+If you switch SPM back off, reverse these steps.
+
 ## Usage
 
 ```dart
@@ -173,6 +220,20 @@ Architecture decisions for this monorepo are recorded as ADRs under
 | SFMobileAppMessagingSDK | ~> 3.0.0 |
 
 The v12 iOS pods are published to the Salesforce Marketing Cloud specs repo. Add `source 'https://github.com/salesforce-marketingcloud/cocoapods-specs.git'` (after the CDN source) to your `Podfile`.
+
+| iOS Swift package (SPM) | Product | Version |
+|---|---|---|
+| [sfmc-sdk-ios](https://github.com/salesforce-marketingcloud/sfmc-sdk-ios) | `SFMCSDK` | upToNextMinor 5.0.0 |
+| [MarketingCloudSDK-iOS](https://github.com/salesforce-marketingcloud/MarketingCloudSDK-iOS) | `MarketingCloudSDK` | upToNextMinor 12.0.0 |
+| [push-feature-sdk-ios](https://github.com/salesforce-marketingcloud/push-feature-sdk-ios) | `PushFeatureSDK` | upToNextMinor 3.0.0 |
+| [iam-feature-sdk-ios](https://github.com/salesforce-marketingcloud/iam-feature-sdk-ios) | `InAppMessagingFeatureSDK` | upToNextMinor 2.0.0 |
+| [inbox-feature-sdk-ios](https://github.com/salesforce-marketingcloud/inbox-feature-sdk-ios) | `InboxFeatureSDK` | upToNextMinor 1.0.0 |
+| [mam-core-sdk-ios](https://github.com/salesforce-marketingcloud/mam-core-sdk-ios) | `MobileAppMessagingSDK` | upToNextMinor 3.0.0 |
+
+Native SDK patch releases (X.Y.z) are picked up automatically on all platforms (SPM
+`upToNextMinor`, CocoaPods `~> X.Y.0`, Gradle `X.Y.+`). A native minor or major release needs
+a Flutter release: update the plugin's `Package.swift` (`.upToNextMinor(from: "X.Y.0")`),
+its podspec (`~> X.Y.0`) and, for the Android SDK, its `android/build.gradle` (`X.Y.+`).
 
 ## 3rd Party Product Language Disclaimers
 

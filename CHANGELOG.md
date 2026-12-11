@@ -7,7 +7,74 @@ names the package version included in that release.
 
 ---
 
-## MCET_266 - current
+## MCET_266.1 - current
+
+iOS Swift Package Manager (SPM) support. Every `sfmc_*` plugin can now be
+resolved by SPM as well as CocoaPods. No public API change, no Android change,
+and the native SDK versions are the same as in MCET_266.
+
+### `sfmc_core` — 1.2.1
+
+- Adds Swift Package Manager support: `ios/sfmc_core/Package.swift` depends on
+  `sfmc-sdk-ios` (`SFMCSDK`) upToNextMinor 5.0.0. No public API change.
+
+### `sfmc_marketingcloudsdk` — 2.0.1
+
+- Adds Swift Package Manager support: `ios/sfmc_marketingcloudsdk/Package.swift`
+  depends on `MarketingCloudSDK-iOS` (`MarketingCloudSDK`) upToNextMinor 12.0.0,
+  which brings in `SFMCSDK` and `AppGroupSDK`. No public API change.
+
+### `sfmc_mobileappmessaging` — 1.2.1
+
+- Adds Swift Package Manager support: `ios/sfmc_mobileappmessaging/Package.swift`
+  depends on `mam-core-sdk-ios` (`MobileAppMessagingSDK`) upToNextMinor 3.0.0,
+  which brings in `SFMCSDK` and `AppGroupSDK`. No public API change.
+
+### `sfmc_push` — 1.2.1
+
+- Adds Swift Package Manager support: `ios/sfmc_push/Package.swift` depends on
+  `push-feature-sdk-ios` (`PushFeatureSDK`) upToNextMinor 3.0.0 and `sfmc-sdk-ios`
+  (`SFMCSDK`) upToNextMinor 5.0.0. No public API change.
+
+### `sfmc_iam` — 1.2.1
+
+- Adds Swift Package Manager support: `ios/sfmc_iam/Package.swift` depends on
+  `iam-feature-sdk-ios` (`InAppMessagingFeatureSDK`) upToNextMinor 2.0.0 and
+  `sfmc-sdk-ios` (`SFMCSDK`) upToNextMinor 5.0.0. No public API change.
+
+### `sfmc_inbox` — 1.0.1
+
+- Adds Swift Package Manager support: `ios/sfmc_inbox/Package.swift` depends on
+  `inbox-feature-sdk-ios` (`InboxFeatureSDK`) upToNextMinor 1.0.0 and
+  `sfmc-sdk-ios` (`SFMCSDK`) upToNextMinor 5.0.0. No public API change.
+
+### All iOS plugins
+
+- SPM is opt-in on Flutter stable and needs Flutter 3.24+ and Xcode 15+. Enable it
+  with `flutter config --enable-swift-package-manager`, or per app with
+  `flutter: config: enable-swift-package-manager: true` in `pubspec.yaml`. With SPM
+  enabled, no `pod install` and no `cocoapods-specs.git` source are needed for the
+  plugins.
+- CocoaPods is unchanged and remains the default. The podspec dependencies are the
+  same as in MCET_266.
+- iOS sources moved from `ios/Classes/` to `ios/<package>/Sources/`; the podspecs
+  point at the new location.
+- Notification Service / Content extensions are app targets that Flutter does not
+  manage. With SPM enabled, add `extension-sdk-ios` (`MCExtensionSDK`) to them with
+  SPM instead of the `MarketingCloud-ExtensionSDK` pod. See
+  [iOS via Swift Package Manager](README.md#ios-via-swift-package-manager).
+
+### Native SDK versions (unchanged from MCET_266)
+
+- Android and iOS CocoaPods versions as listed under MCET_266 below.
+- iOS Swift packages, all from `https://github.com/salesforce-marketingcloud/`:
+  `sfmc-sdk-ios` 5.0.0, `MarketingCloudSDK-iOS` 12.0.0,
+  `push-feature-sdk-ios` 3.0.0, `iam-feature-sdk-ios` 2.0.0,
+  `inbox-feature-sdk-ios` 1.0.0, `mam-core-sdk-ios` 3.0.0 (each upToNextMinor).
+
+---
+
+## MCET_266 - 2026-12-04
 
 SDK v12 release. Inbox moves out of `sfmc_marketingcloudsdk` into the new
 `sfmc_inbox` feature package.

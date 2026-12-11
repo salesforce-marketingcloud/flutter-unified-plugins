@@ -10,7 +10,7 @@ Pod::Spec.new do |s|
   s.license          = pubspec['license']
   s.author           = 'Salesforce Marketing Cloud'
   s.source           = { :path => '.' }
-  s.source_files     = 'Classes/**/*'
+  s.source_files     = 'sfmc_marketingcloudsdk/Sources/**/*.swift'
   s.dependency 'Flutter'
   s.dependency 'MarketingCloudSDK', '~> 12.0.0'
   s.platform         = :ios, '12.0'
